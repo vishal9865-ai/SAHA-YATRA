@@ -1,0 +1,450 @@
+/* My Rides Page */
+
+.my-rides-page {
+    min-height: 100vh;
+    background: #f4f7fb;
+    padding: 40px 20px;
+}
+
+.my-rides-container {
+    max-width: 1150px;
+    margin: auto;
+}
+
+/* Back Button */
+
+.back-link {
+    display: inline-block;
+    text-decoration: none;
+    color: #2563eb;
+    font-weight: 600;
+    margin-bottom: 25px;
+}
+
+.back-link:hover {
+    color: #1d4ed8;
+}
+
+/* Heading */
+
+.my-rides-heading {
+    margin-bottom: 30px;
+}
+
+.my-rides-heading h1 {
+    font-size: 32px;
+    color: #172554;
+    margin-bottom: 8px;
+}
+
+.my-rides-heading p {
+    color: #64748b;
+    font-size: 15px;
+}
+
+/* Summary */
+
+.my-rides-summary {
+    background: white;
+    padding: 20px 25px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.my-rides-summary h3 {
+    color: #1e293b;
+    font-size: 18px;
+}
+
+.my-rides-summary button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.my-rides-summary button:hover {
+    background: #1d4ed8;
+}
+
+.my-rides-summary button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* Rides Grid */
+
+.my-rides-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 25px;
+}
+
+/* Ride Card */
+
+.my-ride-card {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.my-ride-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
+}
+
+/* Card Header */
+
+.my-ride-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.my-ride-header h3 {
+    color: #1e293b;
+    font-size: 19px;
+}
+
+/* Status */
+
+.my-ride-status {
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.my-ride-status.available {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.my-ride-status.full {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.my-ride-status.completed {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.my-ride-status.cancelled {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+/* Route */
+
+.my-ride-route {
+    background: #f8fafc;
+    padding: 18px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.my-ride-route h3 {
+    color: #0f172a;
+    font-size: 16px;
+    margin: 8px 0;
+}
+
+.my-ride-route span {
+    color: #2563eb;
+    font-size: 22px;
+    display: block;
+}
+
+/* Ride Details */
+
+.my-ride-details {
+    display: grid;
+    gap: 12px;
+}
+
+.my-ride-details p {
+    color: #475569;
+    font-size: 14px;
+}
+
+.my-ride-details strong {
+    color: #1e293b;
+}
+
+/* Description */
+
+.my-ride-description {
+    border-top: 1px solid #e2e8f0;
+    margin-top: 18px;
+    padding-top: 15px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Loading and Error */
+
+.my-rides-message {
+    text-align: center;
+    padding: 40px;
+    color: #2563eb;
+    font-size: 16px;
+}
+
+.my-rides-error {
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+/* Empty State */
+
+.no-my-rides {
+    background: white;
+    padding: 60px 20px;
+    text-align: center;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.no-my-rides h3 {
+    color: #1e293b;
+    font-size: 22px;
+    margin-bottom: 10px;
+}
+
+.no-my-rides p {
+    color: #64748b;
+    margin-bottom: 22px;
+}
+
+.no-my-rides a {
+    display: inline-block;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    padding: 11px 22px;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+.no-my-rides a:hover {
+    background: #1d4ed8;
+}
+
+/* Responsive Design */
+
+@media (max-width: 768px) {
+    .my-rides-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .my-rides-heading h1 {
+        font-size: 26px;
+    }
+
+    .my-rides-summary {
+        gap: 15px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .my-rides-page {
+        padding: 25px 12px;
+    }
+
+    .my-ride-card {
+        padding: 18px;
+    }
+}
+
+/* Cancel Ride Button */
+
+.cancel-ride-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px;
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.cancel-ride-btn:hover {
+    background: #b91c1c;
+}
+
+.cancel-ride-btn:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* View Passengers Button */
+
+.view-passengers-btn {
+    width: 100%;
+    padding: 12px;
+    margin-top: 20px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.view-passengers-btn:hover {
+    background: #1d4ed8;
+}
+
+.view-passengers-btn:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* Passengers Section */
+
+.passengers-section {
+    margin-top: 20px;
+    padding: 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.passengers-section > h3 {
+    color: #172554;
+    margin-bottom: 18px;
+    font-size: 19px;
+}
+
+/* Passenger Statistics */
+
+.passenger-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.passenger-stats div {
+    background: white;
+    padding: 12px 5px;
+    border-radius: 8px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+}
+
+.passenger-stats h4 {
+    color: #2563eb;
+    font-size: 19px;
+    margin-bottom: 5px;
+}
+
+.passenger-stats p {
+    color: #64748b;
+    font-size: 11px;
+}
+
+/* Passenger List */
+
+.passenger-list {
+    display: grid;
+    gap: 12px;
+}
+
+.passenger-card {
+    background: white;
+    padding: 15px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+}
+
+.passenger-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.passenger-header h4 {
+    color: #1e293b;
+    font-size: 16px;
+}
+
+.passenger-card p {
+    color: #475569;
+    font-size: 13px;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+.passenger-card strong {
+    color: #1e293b;
+}
+
+/* Booking Status */
+
+.booking-status {
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+    white-space: nowrap;
+}
+
+.booking-status.confirmed {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.booking-status.cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.no-passengers {
+    background: white;
+    padding: 20px;
+    text-align: center;
+    border-radius: 8px;
+    color: #64748b;
+}
+
+/* Responsive */
+
+@media (max-width: 480px) {
+    .passenger-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .passenger-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

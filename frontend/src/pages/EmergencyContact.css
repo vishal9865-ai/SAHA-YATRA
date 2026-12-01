@@ -1,0 +1,117 @@
+.emergency-contact-page {
+  min-height: 80vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 30px 15px;
+  background: #f5f7fb;
+}
+
+.emergency-contact-card {
+  width: 100%;
+  max-width: 550px;
+  background: #fff;
+  padding: 35px;
+  border-radius: 14px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+}
+
+.emergency-contact-card h2 {
+  margin-bottom: 10px;
+  color: #222;
+}
+
+.emergency-contact-card p {
+  color: #666;
+  margin-bottom: 25px;
+}
+
+.emergency-contact-card label {
+  display: block;
+  margin: 16px 0 7px;
+  font-weight: 600;
+  color: #333;
+}
+
+.emergency-contact-card input,
+.emergency-contact-card select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+.emergency-contact-card input:focus,
+.emergency-contact-card select:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.save-contact-btn {
+  width: 100%;
+  margin-top: 22px;
+  padding: 13px;
+  border: none;
+  border-radius: 7px;
+  background: #2563eb;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.save-contact-btn:hover {
+  background: #1d4ed8;
+}
+
+.save-contact-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contact-success {
+  padding: 12px;
+  margin-bottom: 15px;
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 7px;
+}
+
+.contact-error {
+  padding: 12px;
+  margin-bottom: 15px;
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 7px;
+}
+
+.saved-contact {
+  margin-top: 25px;
+  padding: 18px;
+  background: #f0fdf4;
+  border-radius: 9px;
+  border: 1px solid #bbf7d0;
+}
+
+.saved-contact h3 {
+  margin-bottom: 12px;
+  color: #166534;
+}
+
+.call-contact-btn {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 18px;
+  background: #16a34a;
+  color: white;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+@media (max-width: 600px) {
+  .emergency-contact-card {
+    padding: 22px;
+  }
+}

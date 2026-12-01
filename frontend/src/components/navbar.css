@@ -1,0 +1,582 @@
+
+/* ==============================
+   NAVBAR
+============================== */
+
+.navbar {
+    width: 100%;
+    min-height: 88px;
+    padding: 15px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 25px;
+    background: #ffffff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    position: relative;
+    z-index: 1000;
+    box-sizing: border-box;
+}
+
+/* Logo */
+
+.logo {
+    font-size: 26px;
+    font-weight: 800;
+    color: #222222;
+    text-decoration: none;
+    white-space: nowrap;
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+}
+
+.logo span {
+    color: #16a36a;
+}
+
+/* Navigation Links */
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-links li {
+    list-style: none;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: #374151;
+    font-size: 15px;
+    font-weight: 500;
+    transition: color 0.3s ease;
+    white-space: nowrap;
+}
+
+.nav-links a:hover {
+    color: #16a36a;
+}
+
+/* Hamburger Button - Hidden on Desktop */
+
+.mobile-menu-toggle {
+    display: none;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 9px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.mobile-menu-toggle span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    min-height: 2px;
+    background: #16a36a;
+    border-radius: 3px;
+    margin: 0;
+    padding: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.mobile-menu-toggle.active span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+
+.mobile-menu-toggle.active span:nth-child(2) {
+    opacity: 0;
+}
+
+.mobile-menu-toggle.active span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Authentication Buttons */
+
+.nav-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.login-btn,
+.register-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 23px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.login-btn {
+    background: #ffffff;
+    border: 1px solid #16a36a;
+    color: #16a36a;
+}
+
+.login-btn:hover {
+    background: #eaf8f1;
+}
+
+.register-btn {
+    background: #16a36a;
+    color: #ffffff;
+    border: 1px solid #16a36a;
+}
+
+.register-btn:hover {
+    background: #118553;
+    border-color: #118553;
+}
+
+.nav-user {
+    color: #222222;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ==============================
+   NOTIFICATION BELL
+============================== */
+
+.notification-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.notification-bell {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.notification-bell:hover {
+    background: #eaf8f1;
+    border-color: #16a36a;
+}
+
+.bell-icon {
+    font-size: 21px;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    border-radius: 20px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+    box-sizing: content-box;
+}
+
+/* ==============================
+   NOTIFICATION DROPDOWN
+============================== */
+
+.notification-dropdown {
+    position: absolute;
+    top: 58px;
+    right: -80px;
+    width: 380px;
+    max-height: 480px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 8px 35px rgba(0, 0, 0, 0.16);
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+    z-index: 2000;
+    animation: notificationFade 0.2s ease;
+}
+
+@keyframes notificationFade {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 17px 18px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.notification-header h3 {
+    margin: 0;
+    font-size: 17px;
+    color: #222222;
+    font-weight: 700;
+}
+
+.mark-all-btn {
+    border: none;
+    background: none;
+    color: #16a36a;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mark-all-btn:hover {
+    text-decoration: underline;
+}
+
+.notification-list {
+    max-height: 390px;
+    overflow-y: auto;
+}
+
+.notification-list::-webkit-scrollbar {
+    width: 5px;
+}
+
+.notification-list::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+.notification-item {
+    display: flex;
+    gap: 12px;
+    padding: 15px;
+    border-bottom: 1px solid #f0f0f0;
+    position: relative;
+    transition: background 0.2s ease;
+}
+
+.notification-item:hover {
+    background: #f9fafb;
+}
+
+.notification-item.unread {
+    background: #f0fdf4;
+}
+
+.notification-item.unread:hover {
+    background: #eaf8f1;
+}
+
+.notification-icon {
+    min-width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #eaf8f1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+    padding-right: 8px;
+}
+
+.notification-content h4 {
+    margin: 0 0 5px;
+    font-size: 13px;
+    color: #222222;
+    font-weight: 700;
+}
+
+.notification-content p {
+    margin: 0 0 7px;
+    color: #555555;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.notification-date {
+    font-size: 10px;
+    color: #9ca3af;
+}
+
+.notification-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 9px;
+}
+
+.notification-actions button {
+    border: none;
+    background: none;
+    padding: 0;
+    color: #16a36a;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.notification-actions button:hover {
+    text-decoration: underline;
+}
+
+.notification-actions .delete-notification-btn {
+    color: #ef4444;
+}
+
+.unread-dot {
+    position: absolute;
+    right: 12px;
+    top: 19px;
+    width: 8px;
+    height: 8px;
+    background: #16a36a;
+    border-radius: 50%;
+}
+
+.notification-empty {
+    padding: 40px 15px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+.notification-empty span {
+    display: block;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.notification-empty p {
+    margin: 0;
+}
+
+/* ==============================
+   TABLET RESPONSIVE
+============================== */
+
+@media (max-width: 1000px) and (min-width: 701px) {
+    .navbar {
+        padding: 15px 3%;
+        gap: 15px;
+    }
+
+    .nav-links {
+        gap: 18px;
+    }
+
+    .nav-links a {
+        font-size: 14px;
+    }
+
+    .logo {
+        font-size: 23px;
+    }
+
+    .login-btn,
+    .register-btn {
+        padding: 9px 16px;
+    }
+}
+
+/* ==============================
+   MOBILE RESPONSIVE
+============================== */
+
+@media (max-width: 700px) {
+    .navbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 5%;
+        gap: 12px;
+    }
+
+    .logo {
+        font-size: 23px;
+        order: 1;
+    }
+
+    /* Hamburger stays beside logo */
+
+    .navbar .mobile-menu-toggle {
+        display: flex;
+        order: 2;
+        margin-left: auto;
+        width: 42px;
+        min-width: 42px;
+        height: 42px;
+        min-height: 42px;
+        flex-shrink: 0;
+    }
+
+    /* Navigation dropdown */
+
+    .navbar .nav-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 0;
+        padding: 8px 5% 14px;
+        margin: 0;
+        background: #ffffff;
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        border-top: 1px solid #f0f0f0;
+        z-index: 1500;
+    }
+
+    .navbar .nav-links.mobile-open {
+        display: flex;
+    }
+
+    .navbar .nav-links li {
+        width: 100%;
+    }
+
+    .navbar .nav-links a {
+        display: block;
+        width: 100%;
+        padding: 13px 5px;
+        font-size: 14px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .navbar .nav-links li:last-child a {
+        border-bottom: none;
+    }
+
+    /* User controls move to their own row */
+
+    .navbar .nav-buttons {
+        order: 3;
+        width: 100%;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .login-btn,
+    .register-btn {
+        min-height: 38px;
+        padding: 8px 13px;
+        font-size: 12px;
+    }
+
+    .nav-user {
+        font-size: 12px;
+    }
+
+    .notification-bell {
+        width: 38px;
+        height: 38px;
+    }
+
+    .bell-icon {
+        font-size: 18px;
+    }
+
+    .notification-dropdown {
+        position: fixed;
+        top: 75px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+        max-height: 75vh;
+    }
+
+    .notification-list {
+        max-height: calc(75vh - 65px);
+    }
+}
+
+/* ==============================
+   EXTRA SMALL SCREENS
+============================== */
+
+@media (max-width: 400px) {
+    .navbar {
+        padding: 12px 4%;
+        gap: 8px;
+    }
+
+    .logo {
+        font-size: 20px;
+    }
+
+    .navbar .mobile-menu-toggle {
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        min-height: 40px;
+    }
+
+    .navbar .nav-buttons {
+        gap: 7px;
+    }
+
+    .nav-user {
+        font-size: 11px;
+    }
+
+    .login-btn,
+    .register-btn {
+        min-height: 35px;
+        padding: 7px 10px;
+        font-size: 11px;
+    }
+}
