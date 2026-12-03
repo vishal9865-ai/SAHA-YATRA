@@ -1,13 +1,59 @@
-body {
-  font-family: Arial, Helvetica, sans-serif;
-  background: white;
-  color: #222;
+/* =========================================
+   SAHA YATRA — GLOBAL BASE STYLES
+========================================= */
+
+:root {
+    font-family: "Inter", "Segoe UI", Arial, sans-serif;
+    color: #f1f5f9;
+    background: #0b1120;
+
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 html {
-  scroll-behavior: smooth;
+    scroll-behavior: smooth;
+    min-height: 100%;
+    background: #0b1120;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", "Segoe UI", Arial, sans-serif;
+    background: #0b1120;
+    color: #f1f5f9;
+    line-height: 1.6;
+}
+
+#root {
+    min-height: 100vh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
 }
 
 button {
-  font-family: inherit;
+    cursor: pointer;
+}
+
+a {
+    text-decoration: none;
 }

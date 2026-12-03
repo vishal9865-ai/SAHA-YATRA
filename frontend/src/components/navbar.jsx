@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
-import "./Navbar.css";
+import "./navbar.css";
 
 function Navbar() {
     const { user, logout, token } = useAuth();
@@ -12,6 +12,7 @@ function Navbar() {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [chatUnreadCount, setChatUnreadCount] = useState(0);
+
     const [showNotifications, setShowNotifications] = useState(false);
     const [loadingNotifications, setLoadingNotifications] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -21,6 +22,8 @@ function Navbar() {
     const authToken = token || localStorage.getItem("token");
 
     // FETCH NOTIFICATIONS
+    // =========================================
+
     const fetchNotifications = async () => {
         if (!authToken) return;
 
@@ -41,7 +44,10 @@ function Navbar() {
         }
     };
 
-    // FETCH UNREAD CHAT MESSAGE COUNT
+    // =========================================
+    // FETCH UNREAD CHAT COUNT
+    // =========================================
+
     const fetchChatUnreadCount = async () => {
         if (!authToken) return;
 
@@ -57,7 +63,10 @@ function Navbar() {
         }
     };
 
-    // SOCKET.IO REAL-TIME NOTIFICATIONS AND CHAT COUNT
+    // =========================================
+    // SOCKET.IO CONNECTION
+    // =========================================
+
     useEffect(() => {
         if (!user || !authToken) {
             setNotifications([]);
@@ -92,10 +101,12 @@ function Navbar() {
         });
 
         socket.on("connect_error", (error) => {
-            console.error("Notification socket error:", error.message);
+            console.error(
+                "Notification socket error:",
+                error.message
+            );
         });
 
-        // Refresh unread chat count every 10 seconds
         const chatCountInterval = setInterval(() => {
             fetchChatUnreadCount();
         }, 10000);
@@ -106,7 +117,10 @@ function Navbar() {
         };
     }, [user, authToken]);
 
-    // CLOSE NOTIFICATION DROPDOWN WHEN CLICKING OUTSIDE
+    // =========================================
+    // CLOSE NOTIFICATIONS ON OUTSIDE CLICK
+    // =========================================
+
     useEffect(() => {
         const handleOutsideClick = (event) => {
             if (
@@ -124,12 +138,41 @@ function Navbar() {
         };
     }, []);
 
-    // CLOSE MOBILE MENU AFTER CLICKING A LINK
-    const handleMobileLinkClick = () => {
+    // =========================================
+    // NAVIGATION HELPERS
+    // =========================================
+
+    const closeMobileMenu = () => {
         setShowMobileMenu(false);
     };
 
-    // MARK SINGLE NOTIFICATION AS READ
+    const handleSectionNavigation = (sectionId) => {
+        closeMobileMenu();
+
+        const scrollToSection = () => {
+            const section = document.getElementById(sectionId);
+
+            if (section) {
+                section.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+        };
+
+        if (window.location.pathname !== "/") {
+            navigate("/");
+
+            setTimeout(scrollToSection, 400);
+        } else {
+            scrollToSection();
+        }
+    };
+
+    // =========================================
+    // NOTIFICATION ACTIONS
+    // =========================================
+
     const handleMarkAsRead = async (notificationId) => {
         try {
             await API.patch(`/notifications/read/${notificationId}`);
@@ -144,11 +187,13 @@ function Navbar() {
 
             setUnreadCount((previous) => Math.max(0, previous - 1));
         } catch (error) {
-            console.error("Failed to mark notification as read:", error);
+            console.error(
+                "Failed to mark notification as read:",
+                error
+            );
         }
     };
 
-    // MARK ALL NOTIFICATIONS AS READ
     const handleMarkAllAsRead = async () => {
         try {
             await API.patch("/notifications/read-all");
@@ -162,11 +207,13 @@ function Navbar() {
 
             setUnreadCount(0);
         } catch (error) {
-            console.error("Failed to mark all notifications as read:", error);
+            console.error(
+                "Failed to mark all notifications as read:",
+                error
+            );
         }
     };
 
-    // DELETE NOTIFICATION
     const handleDeleteNotification = async (notificationId) => {
         try {
             const notification = notifications.find(
@@ -183,36 +230,51 @@ function Navbar() {
                 setUnreadCount((previous) => Math.max(0, previous - 1));
             }
         } catch (error) {
-            console.error("Failed to delete notification:", error);
+            console.error(
+                "Failed to delete notification:",
+                error
+            );
         }
     };
 
+    // =========================================
     // LOGOUT
+    // =========================================
+
     const handleLogout = () => {
-        setShowMobileMenu(false);
+        closeMobileMenu();
+        setShowNotifications(false);
+
         logout();
         navigate("/");
     };
 
-    // NOTIFICATION ICON
+    // =========================================
+    // NOTIFICATION HELPERS
+    // =========================================
+
     const getNotificationIcon = (type) => {
         switch (type) {
             case "booking":
                 return "🎫";
+
             case "booking_cancelled":
                 return "❌";
+
             case "ride_cancelled":
                 return "🚫";
+
             case "ride_started":
                 return "🚗";
+
             case "ride_completed":
                 return "✅";
+
             default:
                 return "🔔";
         }
     };
 
-    // FORMAT DATE
     const formatNotificationDate = (date) => {
         if (!date) return "";
 
@@ -224,283 +286,389 @@ function Navbar() {
         });
     };
 
+    // =========================================
+    // RENDER
+    // =========================================
+
     return (
-        <nav className="navbar">
+        <header className="site-header">
+            <nav className="navbar">
 
-            {/* LOGO */}
-            <Link
-                to="/"
-                className="logo"
-                onClick={handleMobileLinkClick}
-            >
-                <span>SAHA</span> YATRA
-            </Link>
+                {/* BRAND */}
 
-            {/* MOBILE HAMBURGER BUTTON */}
-            <button
-                type="button"
-                className={`mobile-menu-toggle ${
-                    showMobileMenu ? "active" : ""
-                }`}
-                onClick={() => setShowMobileMenu((previous) => !previous)}
-                aria-label={
-                    showMobileMenu
-                        ? "Close navigation menu"
-                        : "Open navigation menu"
-                }
-                aria-expanded={showMobileMenu}
-                aria-controls="main-navigation"
-            >
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
+                <Link
+                    to="/"
+                    className="navbar-brand"
+                    onClick={closeMobileMenu}
+                >
+                    <span className="brand-mark">
+                        S
+                    </span>
 
-            {/* NAVIGATION LINKS */}
-            <ul
-                id="main-navigation"
-                className={`nav-links ${
-                    showMobileMenu ? "mobile-open" : ""
-                }`}
-            >
-                <li>
-                    <Link to="/" onClick={handleMobileLinkClick}>
-                        Home
-                    </Link>
-                </li>
+                    <span className="brand-name">
+                        SAHA<span>YATRA</span>
+                    </span>
+                </Link>
 
-                <li>
-                    <Link to="/#about" onClick={handleMobileLinkClick}>
-                        About
-                    </Link>
-                </li>
+                {/* DESKTOP / MOBILE NAVIGATION */}
 
-                <li>
-                    <Link to="/#features" onClick={handleMobileLinkClick}>
-                        Features
-                    </Link>
-                </li>
-
-                <li>
-                    <Link to="/#how-it-works" onClick={handleMobileLinkClick}>
-                        How It Works
-                    </Link>
-                </li>
-
-                {user && (
-                    <>
-                        <li>
-                            <Link
-                                to="/dashboard"
-                                onClick={handleMobileLinkClick}
-                            >
-                                Dashboard
-                            </Link>
-                        </li>
-
-                        {/* ADMIN DASHBOARD LINK */}
-                        {user.role === "admin" && (
-                            <li>
-                                <Link
-                                    to="/admin"
-                                    onClick={handleMobileLinkClick}
-                                >
-                                    Admin Dashboard
-                                </Link>
-                            </li>
-                        )}
+                <div
+                    className={`navbar-navigation ${
+                        showMobileMenu ? "mobile-open" : ""
+                    }`}
+                >
+                    <ul className="nav-links">
 
                         <li>
                             <Link
-                                to="/emergency-contact"
-                                onClick={handleMobileLinkClick}
+                                to="/"
+                                onClick={closeMobileMenu}
                             >
-                                Emergency Contact
+                                Home
                             </Link>
                         </li>
-                    </>
-                )}
-            </ul>
 
-            {/* AUTHENTICATION BUTTONS */}
-            <div className="nav-buttons">
-                {!user ? (
-                    <>
-                        <Link to="/login" className="login-btn">
-                            Login
-                        </Link>
+                        <li>
+                            <Link
+                                to="/about"
+                                onClick={closeMobileMenu}
+                            >
+                                About
+                            </Link>
+                        </li>
 
-                        <Link to="/register" className="register-btn">
-                            Get Started
-                        </Link>
-                    </>
-                ) : (
-                    <>
-                        {/* NOTIFICATION BELL */}
-                        <div
-                            className="notification-wrapper"
-                            ref={notificationRef}
-                        >
+                        <li>
                             <button
-                                className="notification-bell"
-                                onClick={() => {
-                                    setShowNotifications(
-                                        (previous) => !previous
-                                    );
-                                }}
-                                aria-label={`Notifications: ${unreadCount} unread, Chat messages: ${chatUnreadCount} unread`}
-                                aria-expanded={showNotifications}
-                                title={`${unreadCount} unread notifications, ${chatUnreadCount} unread messages`}
-                                style={{ position: "relative" }}
+                                type="button"
+                                onClick={() =>
+                                    handleSectionNavigation("features")
+                                }
                             >
-                                <span className="bell-icon">🔔</span>
-
-                                {/* NOTIFICATION BADGE */}
-                                {unreadCount > 0 && (
-                                    <span className="notification-badge">
-                                        {unreadCount > 99
-                                            ? "99+"
-                                            : unreadCount}
-                                    </span>
-                                )}
-
-                                {/* CHAT UNREAD MESSAGE BADGE */}
-                                {chatUnreadCount > 0 && (
-                                    <span
-                                        style={{
-                                            position: "absolute",
-                                            bottom: "-7px",
-                                            right: "-9px",
-                                            minWidth: "19px",
-                                            height: "19px",
-                                            padding: "0 4px",
-                                            borderRadius: "12px",
-                                            background: "#16a34a",
-                                            color: "#ffffff",
-                                            fontSize: "10px",
-                                            fontWeight: "bold",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            border: "2px solid white",
-                                            zIndex: 2
-                                        }}
-                                    >
-                                        {chatUnreadCount > 99
-                                            ? "99+"
-                                            : chatUnreadCount}
-                                    </span>
-                                )}
+                                Features
                             </button>
+                        </li>
 
-                            {/* NOTIFICATION DROPDOWN */}
-                            {showNotifications && (
-                                <div className="notification-dropdown">
-                                    <div className="notification-header">
-                                        <h3>Notifications</h3>
+                        <li>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleSectionNavigation("how-it-works")
+                                }
+                            >
+                                How It Works
+                            </button>
+                        </li>
 
-                                        {unreadCount > 0 && (
-                                            <button
-                                                className="mark-all-btn"
-                                                onClick={handleMarkAllAsRead}
-                                            >
-                                                Mark all read
-                                            </button>
-                                        )}
-                                    </div>
+                        {user && (
+                            <>
+                                <li className="nav-divider"></li>
 
-                                    <div className="notification-list">
-                                        {loadingNotifications ? (
-                                            <div className="notification-empty">
-                                                Loading notifications...
+                                <li>
+                                    <Link
+                                        to="/dashboard"
+                                        onClick={closeMobileMenu}
+                                    >
+                                        Dashboard
+                                    </Link>
+                                </li>
+
+                                <li>
+                                    <Link
+                                        to="/find-ride"
+                                        onClick={closeMobileMenu}
+                                    >
+                                        Find Ride
+                                    </Link>
+                                </li>
+
+                                <li>
+                                    <Link
+                                        to="/offer-ride"
+                                        onClick={closeMobileMenu}
+                                    >
+                                        Offer Ride
+                                    </Link>
+                                </li>
+
+                                {user.role === "admin" && (
+                                    <li>
+                                        <Link
+                                            to="/admin"
+                                            onClick={closeMobileMenu}
+                                            className="admin-nav-link"
+                                        >
+                                            Admin
+                                        </Link>
+                                    </li>
+                                )}
+
+                                <li className="mobile-extra-link">
+                                    <Link
+                                        to="/my-bookings"
+                                        onClick={closeMobileMenu}
+                                    >
+                                        My Bookings
+                                    </Link>
+                                </li>
+
+                                <li className="mobile-extra-link">
+                                    <Link
+                                        to="/my-rides"
+                                        onClick={closeMobileMenu}
+                                    >
+                                        My Rides
+                                    </Link>
+                                </li>
+
+                                <li className="mobile-extra-link">
+                                    <Link
+                                        to="/emergency-contact"
+                                        onClick={closeMobileMenu}
+                                    >
+                                        Emergency Contact
+                                    </Link>
+                                </li>
+                            </>
+                        )}
+                    </ul>
+                </div>
+
+                {/* ACCOUNT ACTIONS */}
+
+                <div className="navbar-actions">
+
+                    {!user ? (
+                        <div className="guest-actions">
+
+                            <Link
+                                to="/login"
+                                className="nav-login-btn"
+                            >
+                                Login
+                            </Link>
+
+                            <Link
+                                to="/register"
+                                className="nav-register-btn"
+                            >
+                                Get Started
+                                <span>→</span>
+                            </Link>
+
+                        </div>
+                    ) : (
+                        <div className="authenticated-actions">
+
+                            {/* NOTIFICATIONS */}
+
+                            <div
+                                className="notification-wrapper"
+                                ref={notificationRef}
+                            >
+                                <button
+                                    type="button"
+                                    className={`notification-bell ${
+                                        showNotifications ? "active" : ""
+                                    }`}
+                                    onClick={() =>
+                                        setShowNotifications(
+                                            (previous) => !previous
+                                        )
+                                    }
+                                    aria-label={`Notifications: ${unreadCount} unread. Chat messages: ${chatUnreadCount} unread.`}
+                                    aria-expanded={showNotifications}
+                                    title="Notifications"
+                                >
+                                    <span className="bell-icon">
+                                        ♧
+                                    </span>
+
+                                    {unreadCount > 0 && (
+                                        <span className="notification-badge">
+                                            {unreadCount > 99
+                                                ? "99+"
+                                                : unreadCount}
+                                        </span>
+                                    )}
+
+                                    {chatUnreadCount > 0 && (
+                                        <span className="chat-unread-badge">
+                                            {chatUnreadCount > 99
+                                                ? "99+"
+                                                : chatUnreadCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                {/* NOTIFICATION DROPDOWN */}
+
+                                {showNotifications && (
+                                    <div className="notification-dropdown">
+
+                                        <div className="notification-header">
+                                            <div>
+                                                <h3>Notifications</h3>
+
+                                                <p>
+                                                    {unreadCount > 0
+                                                        ? `${unreadCount} unread messages`
+                                                        : "You're all caught up"}
+                                                </p>
                                             </div>
-                                        ) : notifications.length === 0 ? (
-                                            <div className="notification-empty">
-                                                <span>🔔</span>
-                                                <p>No notifications yet</p>
-                                            </div>
-                                        ) : (
-                                            notifications.map((notification) => (
-                                                <div
-                                                    key={notification._id}
-                                                    className={`notification-item ${
-                                                        !notification.isRead
-                                                            ? "unread"
-                                                            : ""
-                                                    }`}
+
+                                            {unreadCount > 0 && (
+                                                <button
+                                                    type="button"
+                                                    className="mark-all-btn"
+                                                    onClick={handleMarkAllAsRead}
                                                 >
-                                                    <div className="notification-icon">
-                                                        {getNotificationIcon(
-                                                            notification.type
-                                                        )}
-                                                    </div>
+                                                    Mark all read
+                                                </button>
+                                            )}
+                                        </div>
 
-                                                    <div className="notification-content">
-                                                        <h4>
-                                                            {notification.title}
-                                                        </h4>
+                                        <div className="notification-list">
 
-                                                        <p>
-                                                            {notification.message}
-                                                        </p>
-
-                                                        <span className="notification-date">
-                                                            {formatNotificationDate(
-                                                                notification.createdAt
+                                            {loadingNotifications ? (
+                                                <div className="notification-empty">
+                                                    Loading notifications...
+                                                </div>
+                                            ) : notifications.length === 0 ? (
+                                                <div className="notification-empty">
+                                                    <span>🔔</span>
+                                                    <p>No notifications yet</p>
+                                                </div>
+                                            ) : (
+                                                notifications.map((notification) => (
+                                                    <div
+                                                        key={notification._id}
+                                                        className={`notification-item ${
+                                                            !notification.isRead
+                                                                ? "unread"
+                                                                : ""
+                                                        }`}
+                                                    >
+                                                        <div className="notification-icon">
+                                                            {getNotificationIcon(
+                                                                notification.type
                                                             )}
-                                                        </span>
+                                                        </div>
 
-                                                        <div className="notification-actions">
-                                                            {!notification.isRead && (
+                                                        <div className="notification-content">
+
+                                                            <h4>
+                                                                {notification.title}
+                                                            </h4>
+
+                                                            <p>
+                                                                {notification.message}
+                                                            </p>
+
+                                                            <span className="notification-date">
+                                                                {formatNotificationDate(
+                                                                    notification.createdAt
+                                                                )}
+                                                            </span>
+
+                                                            <div className="notification-actions">
+
+                                                                {!notification.isRead && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            handleMarkAsRead(
+                                                                                notification._id
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Mark as read
+                                                                    </button>
+                                                                )}
+
                                                                 <button
+                                                                    type="button"
+                                                                    className="delete-notification-btn"
                                                                     onClick={() =>
-                                                                        handleMarkAsRead(
+                                                                        handleDeleteNotification(
                                                                             notification._id
                                                                         )
                                                                     }
                                                                 >
-                                                                    Mark as read
+                                                                    Delete
                                                                 </button>
-                                                            )}
 
-                                                            <button
-                                                                className="delete-notification-btn"
-                                                                onClick={() =>
-                                                                    handleDeleteNotification(
-                                                                        notification._id
-                                                                    )
-                                                                }
-                                                            >
-                                                                Delete
-                                                            </button>
+                                                            </div>
                                                         </div>
+
+                                                        {!notification.isRead && (
+                                                            <span className="unread-dot"></span>
+                                                        )}
                                                     </div>
+                                                ))
+                                            )}
 
-                                                    {!notification.isRead && (
-                                                        <span className="unread-dot"></span>
-                                                    )}
-                                                </div>
-                                            ))
-                                        )}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
+
+                            {/* USER PROFILE */}
+
+                            <Link
+                                to="/profile"
+                                className="navbar-user"
+                                onClick={closeMobileMenu}
+                                title="View profile"
+                            >
+                                <span className="user-avatar">
+                                    {user.fullName?.charAt(0)?.toUpperCase() || "U"}
+                                </span>
+
+                                <span className="user-name">
+                                    {user.fullName?.split(" ")[0] || "User"}
+                                </span>
+                            </Link>
+
+                            {/* LOGOUT */}
+
+                            <button
+                                type="button"
+                                onClick={handleLogout}
+                                className="nav-logout-btn"
+                            >
+                                Logout
+                            </button>
+
                         </div>
+                    )}
 
-                        <span className="nav-user">
-                            Welcome, {user.fullName?.split(" ")[0] || "User"}
-                        </span>
+                </div>
 
-                        <button
-                            onClick={handleLogout}
-                            className="login-btn"
-                        >
-                            Logout
-                        </button>
-                    </>
-                )}
-            </div>
-        </nav>
+                {/* MOBILE MENU BUTTON */}
+
+                <button
+                    type="button"
+                    className={`mobile-menu-toggle ${
+                        showMobileMenu ? "active" : ""
+                    }`}
+                    onClick={() =>
+                        setShowMobileMenu((previous) => !previous)
+                    }
+                    aria-label={
+                        showMobileMenu
+                            ? "Close navigation menu"
+                            : "Open navigation menu"
+                    }
+                    aria-expanded={showMobileMenu}
+                    aria-controls="main-navigation"
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+            </nav>
+        </header>
     );
 }
 

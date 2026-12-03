@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+
 import {
     MapContainer,
     TileLayer,
@@ -14,7 +15,6 @@ import L from "leaflet";
 import { useAuth } from "../context/AuthContext";
 
 import "leaflet/dist/leaflet.css";
-import "./liveTracking.css";
 
 // Fix Leaflet marker icons
 delete L.Icon.Default.prototype._getIconUrl;
@@ -49,6 +49,7 @@ const MapUpdater = ({ location }) => {
 function LiveTracking() {
     const { rideId } = useParams();
     const { token } = useAuth();
+    const navigate = useNavigate();
 
     const [socket, setSocket] = useState(null);
     const [location, setLocation] = useState(null);
@@ -332,7 +333,6 @@ function LiveTracking() {
                         return;
                     }
 
-                    // Show the alert to the sender as well
                     if (response.alert) {
                         setSosAlert(response.alert);
                     }
@@ -359,7 +359,6 @@ function LiveTracking() {
                 );
             },
             () => {
-                // Send SOS even if GPS permission is unavailable
                 sendAlert();
             },
             {
@@ -372,294 +371,940 @@ function LiveTracking() {
 
     const emergencyContact = sosAlert?.emergencyContact;
 
+    const statusLabel = {
+        inactive: "Not Started",
+        live: "Live",
+        ended: "Ended"
+    };
+
     return (
-        <div className="live-tracking-page">
+        <main className="sy-tracking-page">
 
-            <div className="tracking-header">
-                <h1>Live Ride Tracking</h1>
+            <style>{`
+                .sy-tracking-page {
+                    min-height: calc(100vh - 70px);
+                    padding: 38px 5% 65px;
+                    background: #0b1120;
+                    color: #f1f5f9;
+                    font-family: inherit;
+                }
 
-                <p>
-                    Track your SAHA YATRA ride in real time.
-                </p>
+                .sy-tracking-container {
+                    max-width: 1200px;
+                    margin: 0 auto;
+                }
 
-                <div className="tracking-status">
-                    <span className={connected ? "online" : "offline"}>
-                        {connected ? "Connected" : "Disconnected"}
-                    </span>
+                .sy-tracking-back {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    margin-bottom: 25px;
+                    padding: 0;
+                    border: none;
+                    background: transparent;
+                    color: #8d9bb0;
+                    font-family: inherit;
+                    font-size: 12px;
+                    font-weight: 650;
+                    cursor: pointer;
+                    transition: color 0.2s ease;
+                }
 
-                    <span className="status-text">
-                        Tracking: {liveStatus}
-                    </span>
-                </div>
+                .sy-tracking-back:hover {
+                    color: #18c58f;
+                }
 
-                <p>
-                    Your role:{" "}
-                    <strong>
-                        {isDriver
-                            ? "Driver"
-                            : isPassenger
-                                ? "Passenger"
-                                : "Verifying..."}
-                    </strong>
-                </p>
-            </div>
+                .sy-tracking-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-end;
+                    flex-wrap: wrap;
+                    gap: 20px;
+                    margin-bottom: 25px;
+                }
 
-            {/* Driver Controls */}
-            {isDriver && (
-                <div className="tracking-controls">
-                    <button
-                        onClick={startRide}
-                        disabled={
-                            !connected ||
-                            !joined ||
-                            liveStatus === "live" ||
-                            liveStatus === "ended"
-                        }
-                        className="start-tracking-btn"
-                    >
-                        🚗 Start Ride
-                    </button>
+                .sy-tracking-eyebrow {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    margin-bottom: 12px;
+                    color: #18c58f;
+                    font-size: 10px;
+                    font-weight: 800;
+                    letter-spacing: 1.8px;
+                }
 
-                    <button
-                        onClick={endRide}
-                        disabled={
-                            !connected ||
-                            !joined ||
-                            liveStatus !== "live"
-                        }
-                        className="end-tracking-btn"
-                    >
-                        🛑 End Ride
-                    </button>
-                </div>
-            )}
+                .sy-tracking-eyebrow::before {
+                    content: "";
+                    width: 23px;
+                    height: 2px;
+                    background: #18c58f;
+                }
 
-            {/* Passenger Information */}
-            {isPassenger && (
-                <div className="tracking-message">
-                    You are a passenger. You can view the driver's
-                    location but cannot control tracking.
-                </div>
-            )}
+                .sy-tracking-header h1 {
+                    margin: 0;
+                    color: #f1f5f9;
+                    font-size: clamp(28px, 4vw, 38px);
+                    font-weight: 850;
+                    letter-spacing: -1.2px;
+                }
 
-            {/* Emergency SOS Section */}
-            {(isDriver || isPassenger) && (
-                <div className="sos-section">
-                    <h2>🚨 Emergency Assistance</h2>
+                .sy-tracking-header p {
+                    margin: 10px 0 0;
+                    color: #8998ad;
+                    font-size: 12px;
+                    line-height: 1.7;
+                }
 
-                    <p>
-                        If you need help during this ride, send an
-                        emergency alert to the other ride participants.
-                    </p>
+                .sy-tracking-status-group {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 9px;
+                }
 
-                    <textarea
-                        value={sosMessage}
-                        onChange={(e) => setSosMessage(e.target.value)}
-                        placeholder="Describe your emergency (optional)..."
-                        maxLength={300}
-                        disabled={
-                            liveStatus !== "live" ||
-                            sendingSOS
-                        }
-                    />
+                .sy-tracking-status-pill {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 9px 13px;
+                    border: 1px solid #29374d;
+                    border-radius: 5px;
+                    background: #111a2d;
+                    color: #a7b3c5;
+                    font-size: 10px;
+                    font-weight: 750;
+                    text-transform: uppercase;
+                    letter-spacing: 0.4px;
+                }
 
-                    <button
-                        className="sos-button"
-                        onClick={sendSOS}
-                        disabled={
-                            !connected ||
-                            !joined ||
-                            liveStatus !== "live" ||
-                            sendingSOS
-                        }
-                    >
-                        {sendingSOS
-                            ? "Sending SOS..."
-                            : "🚨 SEND EMERGENCY SOS"}
-                    </button>
+                .sy-status-dot {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 50%;
+                    background: #f87171;
+                }
 
-                    {liveStatus !== "live" && (
-                        <p className="sos-disabled-message">
-                            SOS will be available after the driver starts the ride.
+                .sy-status-dot.online {
+                    background: #18c58f;
+                    box-shadow: 0 0 8px rgba(24, 197, 143, 0.45);
+                }
+
+                .sy-status-dot.live {
+                    background: #18c58f;
+                    box-shadow: 0 0 8px rgba(24, 197, 143, 0.45);
+                }
+
+                .sy-status-dot.ended {
+                    background: #8998ad;
+                }
+
+                .sy-tracking-overview {
+                    display: grid;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 13px;
+                    margin-bottom: 20px;
+                }
+
+                .sy-tracking-overview-card {
+                    padding: 17px 19px;
+                    border: 1px solid #29374d;
+                    border-radius: 7px;
+                    background: #111a2d;
+                }
+
+                .sy-tracking-overview-card span {
+                    display: block;
+                    margin-bottom: 8px;
+                    color: #718198;
+                    font-size: 9px;
+                    font-weight: 750;
+                    letter-spacing: 0.8px;
+                    text-transform: uppercase;
+                }
+
+                .sy-tracking-overview-card strong {
+                    color: #e8eef7;
+                    font-size: 13px;
+                    font-weight: 800;
+                }
+
+                .sy-tracking-panel {
+                    margin-bottom: 20px;
+                    padding: 21px;
+                    border: 1px solid #29374d;
+                    border-radius: 8px;
+                    background: #111a2d;
+                }
+
+                .sy-tracking-panel-heading {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 12px;
+                    margin-bottom: 17px;
+                }
+
+                .sy-tracking-panel-heading h2 {
+                    margin: 0;
+                    color: #e8eef7;
+                    font-size: 14px;
+                    font-weight: 800;
+                }
+
+                .sy-tracking-panel-heading span {
+                    color: #718198;
+                    font-size: 9px;
+                    font-weight: 750;
+                    letter-spacing: 0.8px;
+                }
+
+                .sy-tracking-controls {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                }
+
+                .sy-tracking-button {
+                    min-height: 42px;
+                    padding: 0 19px;
+                    border-radius: 5px;
+                    font-family: inherit;
+                    font-size: 10px;
+                    font-weight: 850;
+                    cursor: pointer;
+                    transition: 0.2s ease;
+                }
+
+                .sy-tracking-start {
+                    border: 1px solid #18c58f;
+                    background: #18c58f;
+                    color: #061710;
+                }
+
+                .sy-tracking-start:hover:not(:disabled) {
+                    border-color: #12a979;
+                    background: #12a979;
+                }
+
+                .sy-tracking-end {
+                    border: 1px solid #713b49;
+                    background: rgba(248, 113, 113, 0.1);
+                    color: #fca5a5;
+                }
+
+                .sy-tracking-end:hover:not(:disabled) {
+                    border-color: #f87171;
+                    background: rgba(248, 113, 113, 0.17);
+                }
+
+                .sy-tracking-button:disabled {
+                    opacity: 0.4;
+                    cursor: not-allowed;
+                }
+
+                .sy-tracking-role-message {
+                    padding: 14px 16px;
+                    border: 1px solid rgba(24, 197, 143, 0.2);
+                    border-radius: 5px;
+                    background: rgba(24, 197, 143, 0.06);
+                    color: #a7cabb;
+                    font-size: 11px;
+                    line-height: 1.7;
+                }
+
+                .sy-tracking-status-message {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 11px;
+                    margin-bottom: 20px;
+                    padding: 14px 16px;
+                    border: 1px solid #29374d;
+                    border-radius: 6px;
+                    background: #111a2d;
+                    color: #a7b3c5;
+                    font-size: 11px;
+                    line-height: 1.7;
+                }
+
+                .sy-tracking-status-message::before {
+                    content: "";
+                    flex: 0 0 7px;
+                    width: 7px;
+                    height: 7px;
+                    margin-top: 5px;
+                    border-radius: 50%;
+                    background: #18c58f;
+                }
+
+                .sy-tracking-map-panel {
+                    overflow: hidden;
+                    margin-bottom: 20px;
+                    border: 1px solid #29374d;
+                    border-radius: 8px;
+                    background: #111a2d;
+                }
+
+                .sy-tracking-map-heading {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 17px 20px;
+                    border-bottom: 1px solid #29374d;
+                }
+
+                .sy-tracking-map-heading h2 {
+                    margin: 0;
+                    color: #e8eef7;
+                    font-size: 13px;
+                    font-weight: 800;
+                }
+
+                .sy-tracking-map-heading span {
+                    color: #718198;
+                    font-size: 9px;
+                    font-weight: 750;
+                    letter-spacing: 0.6px;
+                }
+
+                .sy-tracking-map {
+                    width: 100%;
+                    height: 460px;
+                    background: #172238;
+                }
+
+                .sy-tracking-map .leaflet-container {
+                    width: 100%;
+                    height: 100%;
+                    background: #172238;
+                    z-index: 1;
+                }
+
+                .sy-tracking-map .leaflet-control-attribution {
+                    font-size: 9px;
+                }
+
+                .sy-tracking-location-card {
+                    padding: 20px;
+                    border: 1px solid #29374d;
+                    border-radius: 7px;
+                    background: #111a2d;
+                }
+
+                .sy-tracking-location-card h3 {
+                    margin: 0 0 16px;
+                    color: #e8eef7;
+                    font-size: 13px;
+                    font-weight: 800;
+                }
+
+                .sy-tracking-coordinates {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 12px;
+                }
+
+                .sy-tracking-coordinate {
+                    padding: 13px;
+                    border: 1px solid #29374d;
+                    border-radius: 5px;
+                    background: #0e192b;
+                }
+
+                .sy-tracking-coordinate span {
+                    display: block;
+                    margin-bottom: 7px;
+                    color: #718198;
+                    font-size: 9px;
+                    font-weight: 750;
+                    letter-spacing: 0.6px;
+                    text-transform: uppercase;
+                }
+
+                .sy-tracking-coordinate strong {
+                    color: #cbd5e1;
+                    font-size: 12px;
+                    font-weight: 750;
+                    overflow-wrap: anywhere;
+                }
+
+                .sy-tracking-no-location {
+                    color: #8998ad;
+                    font-size: 11px;
+                }
+
+                .sy-sos-panel {
+                    border-color: rgba(248, 113, 113, 0.28);
+                }
+
+                .sy-sos-panel .sy-tracking-panel-heading h2 {
+                    color: #fca5a5;
+                }
+
+                .sy-sos-description {
+                    margin: -5px 0 17px;
+                    color: #8998ad;
+                    font-size: 11px;
+                    line-height: 1.8;
+                }
+
+                .sy-sos-textarea {
+                    width: 100%;
+                    min-height: 95px;
+                    box-sizing: border-box;
+                    resize: vertical;
+                    padding: 13px;
+                    outline: none;
+                    border: 1px solid #34445d;
+                    border-radius: 5px;
+                    background: #0e192b;
+                    color: #f1f5f9;
+                    font-family: inherit;
+                    font-size: 11px;
+                }
+
+                .sy-sos-textarea::placeholder {
+                    color: #718198;
+                }
+
+                .sy-sos-textarea:focus {
+                    border-color: #f87171;
+                }
+
+                .sy-sos-button {
+                    min-height: 43px;
+                    margin-top: 12px;
+                    padding: 0 19px;
+                    border: 1px solid #ef6262;
+                    border-radius: 5px;
+                    background: #dc4e4e;
+                    color: #ffffff;
+                    font-family: inherit;
+                    font-size: 10px;
+                    font-weight: 850;
+                    cursor: pointer;
+                    transition: 0.2s ease;
+                }
+
+                .sy-sos-button:hover:not(:disabled) {
+                    background: #c93e3e;
+                }
+
+                .sy-sos-button:disabled {
+                    opacity: 0.4;
+                    cursor: not-allowed;
+                }
+
+                .sy-sos-disabled {
+                    margin: 11px 0 0;
+                    color: #f0a1a1;
+                    font-size: 10px;
+                }
+
+                .sy-sos-alert {
+                    margin-bottom: 20px;
+                    padding: 22px;
+                    border: 1px solid rgba(248, 113, 113, 0.5);
+                    border-radius: 8px;
+                    background: rgba(127, 29, 29, 0.16);
+                }
+
+                .sy-sos-alert h2 {
+                    margin: 0 0 15px;
+                    color: #fca5a5;
+                    font-size: 17px;
+                    font-weight: 900;
+                    letter-spacing: 0.5px;
+                }
+
+                .sy-sos-alert p {
+                    color: #e2baba;
+                    font-size: 11px;
+                    line-height: 1.8;
+                    overflow-wrap: anywhere;
+                }
+
+                .sy-sos-alert-message {
+                    margin: 14px 0;
+                    padding: 13px;
+                    border: 1px solid rgba(248, 113, 113, 0.2);
+                    border-radius: 5px;
+                    background: rgba(127, 29, 29, 0.18);
+                    color: #fca5a5;
+                    font-size: 12px;
+                    line-height: 1.7;
+                }
+
+                .sy-sos-contact {
+                    margin: 17px 0;
+                    padding: 17px;
+                    border: 1px solid #34445d;
+                    border-radius: 6px;
+                    background: #111a2d;
+                }
+
+                .sy-sos-contact h3 {
+                    margin: 0 0 14px;
+                    color: #e8eef7;
+                    font-size: 12px;
+                    font-weight: 800;
+                }
+
+                .sy-sos-contact p {
+                    margin: 7px 0;
+                    color: #a7b3c5;
+                }
+
+                .sy-sos-contact a,
+                .sy-sos-map-link {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    min-height: 37px;
+                    margin-top: 10px;
+                    padding: 0 13px;
+                    border: 1px solid #18c58f;
+                    border-radius: 5px;
+                    background: rgba(24, 197, 143, 0.08);
+                    color: #18c58f;
+                    font-size: 10px;
+                    font-weight: 800;
+                    text-decoration: none;
+                    transition: 0.2s ease;
+                }
+
+                .sy-sos-contact a:hover,
+                .sy-sos-map-link:hover {
+                    background: rgba(24, 197, 143, 0.16);
+                }
+
+                .sy-sos-dismiss {
+                    min-height: 37px;
+                    margin-top: 15px;
+                    padding: 0 15px;
+                    border: 1px solid #713b49;
+                    border-radius: 5px;
+                    background: transparent;
+                    color: #fca5a5;
+                    font-family: inherit;
+                    font-size: 10px;
+                    font-weight: 750;
+                    cursor: pointer;
+                }
+
+                .sy-sos-dismiss:hover {
+                    background: rgba(248, 113, 113, 0.08);
+                }
+
+                @media (max-width: 750px) {
+                    .sy-tracking-page {
+                        padding: 28px 15px 45px;
+                    }
+
+                    .sy-tracking-overview {
+                        grid-template-columns: 1fr;
+                    }
+
+                    .sy-tracking-map {
+                        height: 370px;
+                    }
+                }
+
+                @media (max-width: 500px) {
+                    .sy-tracking-header {
+                        align-items: flex-start;
+                        flex-direction: column;
+                    }
+
+                    .sy-tracking-coordinates {
+                        grid-template-columns: 1fr;
+                    }
+
+                    .sy-tracking-panel {
+                        padding: 17px 14px;
+                    }
+
+                    .sy-tracking-map {
+                        height: 320px;
+                    }
+
+                    .sy-tracking-controls {
+                        flex-direction: column;
+                    }
+
+                    .sy-tracking-button {
+                        width: 100%;
+                    }
+                }
+            `}</style>
+
+            <div className="sy-tracking-container">
+
+                <button
+                    type="button"
+                    className="sy-tracking-back"
+                    onClick={() => navigate("/dashboard")}
+                >
+                    ← Back to Dashboard
+                </button>
+
+                {/* Page Header */}
+                <header className="sy-tracking-header">
+
+                    <div>
+                        <div className="sy-tracking-eyebrow">
+                            REAL-TIME JOURNEY MONITORING
+                        </div>
+
+                        <h1>Live Ride Tracking</h1>
+
+                        <p>
+                            Follow your SAHA YATRA journey with real-time
+                            location updates.
                         </p>
-                    )}
-                </div>
-            )}
-
-            {/* Incoming SOS Alert */}
-            {sosAlert && (
-                <div className="sos-alert">
-                    <h2>🚨 EMERGENCY ALERT</h2>
-
-                    <p>
-                        <strong>
-                            {sosAlert.senderRole === "driver"
-                                ? "Driver"
-                                : "Passenger"}{" "}
-                            has sent an SOS alert!
-                        </strong>
-                    </p>
-
-                    <p>{sosAlert.message}</p>
-
-                    {/* Emergency Contact Details */}
-                    <div
-                        style={{
-                            margin: "15px 0",
-                            padding: "15px",
-                            border: "1px solid #f1a5a5",
-                            borderRadius: "10px",
-                            backgroundColor: "#fff5f5"
-                        }}
-                    >
-                        <h3>📞 Emergency Contact</h3>
-
-                        {emergencyContact?.phone ? (
-                            <>
-                                <p>
-                                    <strong>Name:</strong>{" "}
-                                    {emergencyContact.name || "Not provided"}
-                                </p>
-
-                                <p>
-                                    <strong>Phone:</strong>{" "}
-                                    {emergencyContact.phone}
-                                </p>
-
-                                {emergencyContact.relation && (
-                                    <p>
-                                        <strong>Relationship:</strong>{" "}
-                                        {emergencyContact.relation}
-                                    </p>
-                                )}
-
-                                <a
-                                    href={`tel:${emergencyContact.phone.replace(/[^\d+]/g, "")}`}
-                                    style={{
-                                        display: "inline-block",
-                                        marginTop: "8px",
-                                        padding: "10px 18px",
-                                        backgroundColor: "#15803d",
-                                        color: "#ffffff",
-                                        borderRadius: "6px",
-                                        textDecoration: "none",
-                                        fontWeight: "bold"
-                                    }}
-                                >
-                                    📞 Call Emergency Contact
-                                </a>
-                            </>
-                        ) : (
-                            <p>
-                                No emergency contact has been saved by the
-                                person who sent this SOS alert.
-                            </p>
-                        )}
                     </div>
 
-                    {/* Emergency Location */}
-                    {sosAlert.location?.latitude !== null &&
-                        sosAlert.location?.latitude !== undefined &&
-                        sosAlert.location?.longitude !== null &&
-                        sosAlert.location?.longitude !== undefined && (
-                            <>
-                                <p>
-                                    Latitude:{" "}
-                                    {sosAlert.location.latitude}
-                                </p>
+                    <div className="sy-tracking-status-group">
 
-                                <p>
-                                    Longitude:{" "}
-                                    {sosAlert.location.longitude}
-                                </p>
+                        <div className="sy-tracking-status-pill">
+                            <span className={`sy-status-dot ${connected ? "online" : ""}`}></span>
+                            {connected ? "Connected" : "Disconnected"}
+                        </div>
 
-                                <a
-                                    href={`https://www.google.com/maps?q=${sosAlert.location.latitude},${sosAlert.location.longitude}`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    📍 View Emergency Location
-                                </a>
-                            </>
+                        <div className="sy-tracking-status-pill">
+                            <span className={`sy-status-dot ${liveStatus}`}></span>
+                            {statusLabel[liveStatus] || liveStatus}
+                        </div>
+
+                    </div>
+
+                </header>
+
+                {/* Overview */}
+                <section className="sy-tracking-overview">
+
+                    <div className="sy-tracking-overview-card">
+                        <span>Your Role</span>
+                        <strong>
+                            {isDriver
+                                ? "Driver"
+                                : isPassenger
+                                    ? "Passenger"
+                                    : "Verifying..."}
+                        </strong>
+                    </div>
+
+                    <div className="sy-tracking-overview-card">
+                        <span>Connection</span>
+                        <strong>
+                            {connected && joined
+                                ? "Ride Joined"
+                                : connected
+                                    ? "Joining Ride"
+                                    : "Waiting for Server"}
+                        </strong>
+                    </div>
+
+                    <div className="sy-tracking-overview-card">
+                        <span>GPS Location</span>
+                        <strong>
+                            {location ? "Location Available" : "Waiting for Location"}
+                        </strong>
+                    </div>
+
+                </section>
+
+                {/* Driver Controls */}
+                {isDriver && (
+                    <section className="sy-tracking-panel">
+
+                        <div className="sy-tracking-panel-heading">
+                            <h2>Driver Controls</h2>
+                            <span>RIDE MANAGEMENT</span>
+                        </div>
+
+                        <div className="sy-tracking-controls">
+
+                            <button
+                                onClick={startRide}
+                                disabled={
+                                    !connected ||
+                                    !joined ||
+                                    liveStatus === "live" ||
+                                    liveStatus === "ended"
+                                }
+                                className="sy-tracking-button sy-tracking-start"
+                            >
+                                Start Ride
+                            </button>
+
+                            <button
+                                onClick={endRide}
+                                disabled={
+                                    !connected ||
+                                    !joined ||
+                                    liveStatus !== "live"
+                                }
+                                className="sy-tracking-button sy-tracking-end"
+                            >
+                                End Ride
+                            </button>
+
+                        </div>
+
+                    </section>
+                )}
+
+                {/* Passenger Information */}
+                {isPassenger && (
+                    <div className="sy-tracking-role-message">
+                        You are travelling as a passenger. You can view the
+                        driver's live location, but you cannot control tracking.
+                    </div>
+                )}
+
+                {/* Incoming SOS Alert */}
+                {sosAlert && (
+                    <section className="sy-sos-alert">
+
+                        <h2>EMERGENCY ALERT</h2>
+
+                        <p>
+                            <strong>
+                                {sosAlert.senderRole === "driver"
+                                    ? "Driver"
+                                    : "Passenger"}{" "}
+                                has sent an SOS alert.
+                            </strong>
+                        </p>
+
+                        <div className="sy-sos-alert-message">
+                            {sosAlert.message}
+                        </div>
+
+                        {/* Emergency Contact Details */}
+                        <div className="sy-sos-contact">
+
+                            <h3>Emergency Contact</h3>
+
+                            {emergencyContact?.phone ? (
+                                <>
+                                    <p>
+                                        <strong>Name:</strong>{" "}
+                                        {emergencyContact.name || "Not provided"}
+                                    </p>
+
+                                    <p>
+                                        <strong>Phone:</strong>{" "}
+                                        {emergencyContact.phone}
+                                    </p>
+
+                                    {emergencyContact.relation && (
+                                        <p>
+                                            <strong>Relationship:</strong>{" "}
+                                            {emergencyContact.relation}
+                                        </p>
+                                    )}
+
+                                    <a
+                                        href={`tel:${emergencyContact.phone.replace(/[^\d+]/g, "")}`}
+                                    >
+                                        Call Emergency Contact
+                                    </a>
+                                </>
+                            ) : (
+                                <p>
+                                    No emergency contact has been saved by
+                                    the person who sent this SOS alert.
+                                </p>
+                            )}
+
+                        </div>
+
+                        {/* Emergency Location */}
+                        {sosAlert.location?.latitude !== null &&
+                            sosAlert.location?.latitude !== undefined &&
+                            sosAlert.location?.longitude !== null &&
+                            sosAlert.location?.longitude !== undefined && (
+                                <>
+                                    <p>
+                                        Latitude: {sosAlert.location.latitude}
+                                    </p>
+
+                                    <p>
+                                        Longitude: {sosAlert.location.longitude}
+                                    </p>
+
+                                    <a
+                                        className="sy-sos-map-link"
+                                        href={`https://www.google.com/maps?q=${sosAlert.location.latitude},${sosAlert.location.longitude}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        View Emergency Location
+                                    </a>
+                                </>
+                            )}
+
+                        <p>
+                            Time:{" "}
+                            {sosAlert.createdAt
+                                ? new Date(sosAlert.createdAt).toLocaleString()
+                                : "Just now"}
+                        </p>
+
+                        <button
+                            className="sy-sos-dismiss"
+                            onClick={() => setSosAlert(null)}
+                        >
+                            Dismiss Alert
+                        </button>
+
+                    </section>
+                )}
+
+                {/* Emergency SOS Section */}
+                {(isDriver || isPassenger) && (
+                    <section className="sy-tracking-panel sy-sos-panel">
+
+                        <div className="sy-tracking-panel-heading">
+                            <h2>Emergency Assistance</h2>
+                            <span>SAFETY FEATURE</span>
+                        </div>
+
+                        <p className="sy-sos-description">
+                            If you need help during this ride, send an
+                            emergency alert to the other ride participants.
+                        </p>
+
+                        <textarea
+                            className="sy-sos-textarea"
+                            value={sosMessage}
+                            onChange={(e) => setSosMessage(e.target.value)}
+                            placeholder="Describe your emergency (optional)..."
+                            maxLength={300}
+                            disabled={
+                                liveStatus !== "live" ||
+                                sendingSOS
+                            }
+                        />
+
+                        <button
+                            className="sy-sos-button"
+                            onClick={sendSOS}
+                            disabled={
+                                !connected ||
+                                !joined ||
+                                liveStatus !== "live" ||
+                                sendingSOS
+                            }
+                        >
+                            {sendingSOS
+                                ? "Sending Emergency Alert..."
+                                : "Send Emergency SOS"}
+                        </button>
+
+                        {liveStatus !== "live" && (
+                            <p className="sy-sos-disabled">
+                                SOS will be available after the driver starts the ride.
+                            </p>
                         )}
 
-                    <p>
-                        Time:{" "}
-                        {sosAlert.createdAt
-                            ? new Date(sosAlert.createdAt).toLocaleString()
-                            : "Just now"}
-                    </p>
-
-                    <button
-                        onClick={() => setSosAlert(null)}
-                    >
-                        Dismiss Alert
-                    </button>
-                </div>
-            )}
-
-            {/* Status Message */}
-            <div className="tracking-message">
-                {message}
-            </div>
-
-            {/* Map */}
-            <div className="tracking-map">
-                <MapContainer
-                    center={
-                        location
-                            ? [
-                                location.latitude,
-                                location.longitude
-                            ]
-                            : [23.2599, 77.4126]
-                    }
-                    zoom={13}
-                    scrollWheelZoom={true}
-                    className="leaflet-map"
-                >
-                    <TileLayer
-                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    />
-
-                    <MapUpdater location={location} />
-
-                    {location && (
-                        <Marker
-                            position={[
-                                location.latitude,
-                                location.longitude
-                            ]}
-                        >
-                            <Popup>
-                                Driver's Current Location
-                            </Popup>
-                        </Marker>
-                    )}
-                </MapContainer>
-            </div>
-
-            {/* Location Information */}
-            <div className="location-information">
-                <h3>Driver's Current Location</h3>
-
-                {location ? (
-                    <>
-                        <p>
-                            Latitude: {location.latitude.toFixed(6)}
-                        </p>
-
-                        <p>
-                            Longitude: {location.longitude.toFixed(6)}
-                        </p>
-                    </>
-                ) : (
-                    <p>Waiting for driver's location...</p>
+                    </section>
                 )}
+
+                {/* Status Message */}
+                <div className="sy-tracking-status-message">
+                    {message}
+                </div>
+
+                {/* Map */}
+                <section className="sy-tracking-map-panel">
+
+                    <div className="sy-tracking-map-heading">
+                        <h2>Live Location Map</h2>
+
+                        <span>
+                            {location ? "LOCATION RECEIVED" : "WAITING FOR GPS"}
+                        </span>
+                    </div>
+
+                    <div className="sy-tracking-map">
+
+                        <MapContainer
+                            center={
+                                location
+                                    ? [
+                                        location.latitude,
+                                        location.longitude
+                                    ]
+                                    : [23.2599, 77.4126]
+                            }
+                            zoom={13}
+                            scrollWheelZoom={true}
+                            className="leaflet-map"
+                        >
+                            <TileLayer
+                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                            />
+
+                            <MapUpdater location={location} />
+
+                            {location && (
+                                <Marker
+                                    position={[
+                                        location.latitude,
+                                        location.longitude
+                                    ]}
+                                >
+                                    <Popup>
+                                        Driver's Current Location
+                                    </Popup>
+                                </Marker>
+                            )}
+
+                        </MapContainer>
+
+                    </div>
+
+                </section>
+
+                {/* Location Information */}
+                <section className="sy-tracking-location-card">
+
+                    <h3>Driver's Current Location</h3>
+
+                    {location ? (
+                        <div className="sy-tracking-coordinates">
+
+                            <div className="sy-tracking-coordinate">
+                                <span>Latitude</span>
+                                <strong>
+                                    {location.latitude.toFixed(6)}
+                                </strong>
+                            </div>
+
+                            <div className="sy-tracking-coordinate">
+                                <span>Longitude</span>
+                                <strong>
+                                    {location.longitude.toFixed(6)}
+                                </strong>
+                            </div>
+
+                        </div>
+                    ) : (
+                        <p className="sy-tracking-no-location">
+                            Waiting for driver's location...
+                        </p>
+                    )}
+
+                </section>
+
             </div>
 
-        </div>
+        </main>
     );
 }
 

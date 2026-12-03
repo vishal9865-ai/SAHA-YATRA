@@ -131,7 +131,6 @@ function RideChat() {
             }
         });
 
-        // Update Seen status when another participant reads messages
         newSocket.on("messages-seen", (data) => {
             if (String(data.rideId) !== String(rideId)) return;
 
@@ -152,14 +151,12 @@ function RideChat() {
             );
         });
 
-        // Show when another participant starts typing
         newSocket.on("user-typing", (data) => {
             if (String(data.rideId) === String(rideId)) {
                 setSomeoneTyping(true);
             }
         });
 
-        // Hide when the participant stops typing
         newSocket.on("user-stopped-typing", (data) => {
             if (String(data.rideId) === String(rideId)) {
                 setSomeoneTyping(false);
@@ -179,7 +176,6 @@ function RideChat() {
         scrollToBottom();
     }, [messages]);
 
-    // Notify other participants when the user types
     const handleMessageChange = (event) => {
         const value = event.target.value;
         setMessage(value);
@@ -286,159 +282,238 @@ function RideChat() {
         });
     };
 
+    const getInitials = (name) => {
+        if (!name) return "U";
+
+        return name
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0].toUpperCase())
+            .join("");
+    };
+
+    const isConnected = connectionStatus === "Connected";
+
     return (
-        <div className="ride-chat-page">
-            <div className="ride-chat-container">
+        <main className="ride-chat-page">
+            <section className="ride-chat-container">
 
-                <div className="ride-chat-header">
-                    <div>
-                        <h2>Ride Chat</h2>
-                        <p>Communicate with your ride participants</p>
+                {/* Chat heading */}
+                <header className="ride-chat-header">
+                    <div className="ride-chat-heading">
+                        <div className="ride-chat-heading-icon">
+                            <span>✉</span>
+                        </div>
 
-                        {unreadCount > 0 && (
-                            <span className="chat-unread-count">
-                                {unreadCount} unread message
-                                {unreadCount !== 1 ? "s" : ""}
+                        <div>
+                            <span className="ride-chat-eyebrow">
+                                SAHA YATRA MESSAGES
                             </span>
-                        )}
-                    </div>
 
-                    <span
-                        className={`chat-connection ${
-                            connectionStatus === "Connected" ? "online" : ""
-                        }`}
-                    >
-                        <span className="connection-dot"></span>
-                        {connectionStatus}
-                    </span>
-                </div>
+                            <h2>Ride conversation</h2>
 
-                <div className="ride-chat-messages">
-
-                    {loading ? (
-                        <div className="chat-placeholder">
-                            Loading messages...
-                        </div>
-                    ) : error && messages.length === 0 ? (
-                        <div className="chat-error">
-                            {error}
-                        </div>
-                    ) : messages.length === 0 ? (
-                        <div className="chat-placeholder">
-                            <h3>No messages yet</h3>
                             <p>
-                                Start the conversation with your ride participants.
+                                Coordinate your journey with other ride participants.
                             </p>
                         </div>
-                    ) : (
-                        messages.map((chatMessage) => {
-                            const mine = isMyMessage(chatMessage);
+                    </div>
 
-                            return (
-                                <div
-                                    key={chatMessage._id}
-                                    className={`chat-message-row ${
-                                        mine
-                                            ? "my-message-row"
-                                            : "other-message-row"
-                                    }`}
-                                >
-                                    <div
-                                        className={`chat-message-bubble ${
-                                            mine
-                                                ? "my-message"
-                                                : "other-message"
-                                        }`}
-                                    >
-                                        <div className="chat-sender-name">
-                                            {mine
-                                                ? "You"
-                                                : chatMessage.sender?.fullName ||
-                                                  "Ride participant"
-                                            }
+                    <div className="ride-chat-header-meta">
+                        {unreadCount > 0 && (
+                            <span className="chat-unread-count">
+                                {unreadCount} unread
+                            </span>
+                        )}
 
-                                            {!mine && chatMessage.sender?.role && (
-                                                <span className="chat-sender-role">
-                                                    {chatMessage.sender.role}
-                                                </span>
-                                            )}
-                                        </div>
+                        <span
+                            className={`chat-connection ${
+                                isConnected ? "online" : "offline"
+                            }`}
+                        >
+                            <span className="connection-dot"></span>
+                            {connectionStatus}
+                        </span>
+                    </div>
+                </header>
 
-                                        <p>{chatMessage.message}</p>
+                {/* Conversation panel */}
+                <div className="ride-chat-conversation">
 
-                                        <div className="chat-message-footer">
-                                            <span className="chat-message-time">
-                                                {formatTime(chatMessage.createdAt)}
-                                            </span>
+                    <div className="ride-chat-messages">
 
-                                            {mine && (
-                                                <span
-                                                    className={`chat-read-status ${
-                                                        isMessageSeen(chatMessage)
-                                                            ? "seen"
-                                                            : ""
-                                                    }`}
-                                                >
-                                                    {isMessageSeen(chatMessage)
-                                                        ? "✓✓ Seen"
-                                                        : "✓ Sent"
-                                                    }
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
+                        {loading ? (
+                            <div className="chat-placeholder">
+                                <div className="chat-loading-indicator"></div>
+                                <h3>Loading conversation</h3>
+                                <p>Please wait while your messages load.</p>
+                            </div>
+                        ) : error && messages.length === 0 ? (
+                            <div className="chat-error">
+                                <h3>Unable to open chat</h3>
+                                <p>{error}</p>
+                            </div>
+                        ) : messages.length === 0 ? (
+                            <div className="chat-placeholder">
+                                <div className="chat-empty-icon">
+                                    <span>✉</span>
                                 </div>
-                            );
-                        })
+
+                                <h3>Start the conversation</h3>
+
+                                <p>
+                                    No messages here yet. Send a message to
+                                    coordinate your ride.
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="chat-date-divider">
+                                    <span>Conversation</span>
+                                </div>
+
+                                {messages.map((chatMessage) => {
+                                    const mine = isMyMessage(chatMessage);
+
+                                    const senderName = mine
+                                        ? "You"
+                                        : chatMessage.sender?.fullName ||
+                                          "Ride participant";
+
+                                    return (
+                                        <div
+                                            key={chatMessage._id}
+                                            className={`chat-message-row ${
+                                                mine
+                                                    ? "my-message-row"
+                                                    : "other-message-row"
+                                            }`}
+                                        >
+                                            {!mine && (
+                                                <div className="chat-message-avatar">
+                                                    {getInitials(senderName)}
+                                                </div>
+                                            )}
+
+                                            <div
+                                                className={`chat-message-bubble ${
+                                                    mine
+                                                        ? "my-message"
+                                                        : "other-message"
+                                                }`}
+                                            >
+                                                <div className="chat-sender-name">
+                                                    {senderName}
+
+                                                    {!mine &&
+                                                        chatMessage.sender?.role && (
+                                                            <span className="chat-sender-role">
+                                                                {chatMessage.sender.role}
+                                                            </span>
+                                                        )}
+                                                </div>
+
+                                                <p>{chatMessage.message}</p>
+
+                                                <div className="chat-message-footer">
+                                                    <span className="chat-message-time">
+                                                        {formatTime(chatMessage.createdAt)}
+                                                    </span>
+
+                                                    {mine && (
+                                                        <span
+                                                            className={`chat-read-status ${
+                                                                isMessageSeen(chatMessage)
+                                                                    ? "seen"
+                                                                    : ""
+                                                            }`}
+                                                        >
+                                                            {isMessageSeen(chatMessage)
+                                                                ? "✓✓ Seen"
+                                                                : "✓ Sent"}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </>
+                        )}
+
+                        <div ref={messagesEndRef}></div>
+                    </div>
+
+                    {/* Typing status */}
+                    {someoneTyping && (
+                        <div className="chat-typing-indicator">
+                            <span className="typing-dots">
+                                <i></i>
+                                <i></i>
+                                <i></i>
+                            </span>
+                            Someone is typing...
+                        </div>
                     )}
 
-                    <div ref={messagesEndRef}></div>
-                </div>
+                    {error && messages.length > 0 && (
+                        <div className="chat-inline-error">
+                            {error}
+                        </div>
+                    )}
 
-                {someoneTyping && (
-                    <div className="chat-typing-indicator">
-                        Someone is typing...
-                    </div>
-                )}
-
-                {error && messages.length > 0 && (
-                    <div className="chat-inline-error">
-                        {error}
-                    </div>
-                )}
-
-                <form
-                    className="ride-chat-input-area"
-                    onSubmit={handleSendMessage}
-                >
-                    <textarea
-                        value={message}
-                        onChange={handleMessageChange}
-                        onKeyDown={handleKeyDown}
-                        placeholder="Type your message..."
-                        maxLength={2000}
-                        rows={1}
-                        disabled={connectionStatus !== "Connected"}
-                    />
-
-                    <button
-                        type="submit"
-                        disabled={
-                            !message.trim() ||
-                            sending ||
-                            connectionStatus !== "Connected"
-                        }
+                    {/* Message composer */}
+                    <form
+                        className="ride-chat-input-area"
+                        onSubmit={handleSendMessage}
                     >
-                        {sending ? "Sending..." : "Send"}
-                    </button>
-                </form>
+                        <div className="chat-input-wrapper">
+                            <textarea
+                                value={message}
+                                onChange={handleMessageChange}
+                                onKeyDown={handleKeyDown}
+                                placeholder={
+                                    isConnected
+                                        ? "Write a message..."
+                                        : "Waiting for chat connection..."
+                                }
+                                maxLength={2000}
+                                rows={1}
+                                disabled={!isConnected}
+                            />
 
-                <div className="chat-input-hint">
-                    Press Enter to send · Shift + Enter for a new line
+                            <span className="chat-character-count">
+                                {message.length}/2000
+                            </span>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={
+                                !message.trim() ||
+                                sending ||
+                                !isConnected
+                            }
+                        >
+                            <span>
+                                {sending ? "Sending..." : "Send message"}
+                            </span>
+
+                            <span className="chat-send-icon">↑</span>
+                        </button>
+                    </form>
+
+                    <div className="chat-input-hint">
+                        <span>Enter to send</span>
+                        <span className="chat-hint-separator">·</span>
+                        <span>Shift + Enter for a new line</span>
+                        <span className="chat-hint-spacer"></span>
+                        <span>Messages are shared with ride participants</span>
+                    </div>
                 </div>
 
-            </div>
-        </div>
+            </section>
+        </main>
     );
 }
 

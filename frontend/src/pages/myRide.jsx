@@ -159,382 +159,607 @@ const MyRides = () => {
         fetchMyRides();
     }, []);
 
+    // SUMMARY COUNTS
+    const availableRides = rides.filter(
+        ride => ride.status === "available"
+    ).length;
+
+    const completedRides = rides.filter(
+        ride => ride.status === "completed"
+    ).length;
+
+    const cancelledRides = rides.filter(
+        ride => ride.status === "cancelled"
+    ).length;
+
+    const formatDeparture = (date) => {
+        if (!date) return "Date unavailable";
+
+        return new Date(date).toLocaleString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    };
+
+    const formatCurrency = (amount) => {
+        return Number(amount || 0).toLocaleString("en-IN");
+    };
+
+    const getStatusLabel = (status) => {
+        if (!status) return "Unknown";
+
+        return status.charAt(0).toUpperCase() + status.slice(1);
+    };
+
     return (
-        <div className="my-rides-page">
+        <main className="my-rides-page">
             <div className="my-rides-container">
 
-                <Link to="/dashboard" className="back-link">
-                    ← Back to Dashboard
-                </Link>
+                {/* PAGE HEADER */}
+                <header className="my-rides-page-header">
 
-                <div className="my-rides-heading">
-                    <h1>My Published Rides</h1>
-                    <p>Manage and track the rides you have published.</p>
+                    <div className="my-rides-header-top">
+                        <Link to="/dashboard" className="my-rides-back-link">
+                            <span>←</span>
+                            Back to Dashboard
+                        </Link>
+
+                        <button
+                            className="my-rides-refresh-btn"
+                            onClick={fetchMyRides}
+                            disabled={loading}
+                        >
+                            <span className={loading ? "refresh-spinning" : ""}>
+                                ↻
+                            </span>
+                            {loading ? "Refreshing..." : "Refresh"}
+                        </button>
+                    </div>
+
+                    <div className="my-rides-title-section">
+                        <div>
+                            <span className="my-rides-eyebrow">
+                                RIDE MANAGEMENT
+                            </span>
+
+                            <h1>My Published Rides</h1>
+
+                            <p>
+                                Manage your journeys, monitor passengers,
+                                and keep track of your published rides.
+                            </p>
+                        </div>
+
+                        <Link
+                            to="/offer-ride"
+                            className="my-rides-create-btn"
+                        >
+                            <span>+</span>
+                            Publish a Ride
+                        </Link>
+                    </div>
+
+                </header>
+
+                {/* SUMMARY CARDS */}
+                <section className="my-rides-summary">
+
+                    <div className="my-rides-summary-card">
+                        <div className="summary-card-top">
+                            <span className="summary-card-label">
+                                Total Rides
+                            </span>
+                            <span className="summary-card-icon total-icon">
+                                R
+                            </span>
+                        </div>
+
+                        <h2>{rides.length}</h2>
+                        <p>All published journeys</p>
+                    </div>
+
+                    <div className="my-rides-summary-card">
+                        <div className="summary-card-top">
+                            <span className="summary-card-label">
+                                Available
+                            </span>
+                            <span className="summary-card-icon available-icon">
+                                A
+                            </span>
+                        </div>
+
+                        <h2>{availableRides}</h2>
+                        <p>Currently accepting bookings</p>
+                    </div>
+
+                    <div className="my-rides-summary-card">
+                        <div className="summary-card-top">
+                            <span className="summary-card-label">
+                                Completed
+                            </span>
+                            <span className="summary-card-icon completed-icon">
+                                ✓
+                            </span>
+                        </div>
+
+                        <h2>{completedRides}</h2>
+                        <p>Successfully completed rides</p>
+                    </div>
+
+                    <div className="my-rides-summary-card">
+                        <div className="summary-card-top">
+                            <span className="summary-card-label">
+                                Cancelled
+                            </span>
+                            <span className="summary-card-icon cancelled-icon">
+                                ×
+                            </span>
+                        </div>
+
+                        <h2>{cancelledRides}</h2>
+                        <p>Cancelled journeys</p>
+                    </div>
+
+                </section>
+
+                {/* SECTION HEADING */}
+                <div className="my-rides-section-heading">
+                    <div>
+                        <h2>Your journeys</h2>
+                        <p>
+                            {rides.length} published ride
+                            {rides.length !== 1 ? "s" : ""}
+                        </p>
+                    </div>
                 </div>
 
-                {/* Summary */}
-                <div className="my-rides-summary">
-                    <h3>
-                        Total Published Rides: {rides.length}
-                    </h3>
-
-                    <button
-                        onClick={fetchMyRides}
-                        disabled={loading}
-                    >
-                        {loading ? "Loading..." : "Refresh"}
-                    </button>
-                </div>
-
-                {/* Loading */}
+                {/* LOADING */}
                 {loading && (
-                    <p className="my-rides-message">
-                        Loading your rides...
-                    </p>
+                    <div className="my-rides-state">
+                        <div className="my-rides-loader"></div>
+                        <h3>Loading your rides</h3>
+                        <p>Getting your published journeys ready.</p>
+                    </div>
                 )}
 
-                {/* Error */}
+                {/* ERROR */}
                 {!loading && error && (
-                    <p className="my-rides-error">
-                        {error}
-                    </p>
+                    <div className="my-rides-error-state">
+                        <h3>Unable to load rides</h3>
+                        <p>{error}</p>
+
+                        <button onClick={fetchMyRides}>
+                            Try Again
+                        </button>
+                    </div>
                 )}
 
-                {/* Empty State */}
+                {/* EMPTY STATE */}
                 {!loading && !error && rides.length === 0 && (
                     <div className="no-my-rides">
-                        <h3>No Published Rides</h3>
-                        <p>You haven't published any rides yet.</p>
+                        <div className="no-my-rides-icon">R</div>
+
+                        <h3>No published rides yet</h3>
+
+                        <p>
+                            Your published journeys will appear here.
+                            Start by offering your first ride.
+                        </p>
 
                         <Link to="/offer-ride">
-                            Offer a Ride
+                            Publish Your First Ride
+                            <span>→</span>
                         </Link>
                     </div>
                 )}
 
-                {/* Rides Grid */}
+                {/* RIDES */}
                 {!loading && !error && rides.length > 0 && (
                     <div className="my-rides-grid">
 
-                        {rides.map((ride) => (
+                        {rides.map((ride) => {
 
-                            <div
-                                className="my-ride-card"
-                                key={ride._id}
-                            >
+                            const passengerInfo = passengerData[ride._id];
+                            const bookings = passengerInfo?.bookings || [];
+                            const statistics = passengerInfo?.statistics || {};
 
-                                {/* Ride Header */}
-                                <div className="my-ride-header">
-                                    <h3>My Ride</h3>
+                            const isActive =
+                                ride.status === "available" ||
+                                ride.status === "full";
 
-                                    <span
-                                        className={`my-ride-status ${ride.status}`}
-                                    >
-                                        {ride.status}
-                                    </span>
-                                </div>
+                            const isPastDeparture =
+                                new Date(ride.departureDate) <= new Date();
 
-                                {/* Route */}
-                                <div className="my-ride-route">
-                                    <h3>{ride.pickup}</h3>
-                                    <span>↓</span>
-                                    <h3>{ride.destination}</h3>
-                                </div>
-
-                                {/* Ride Details */}
-                                <div className="my-ride-details">
-
-                                    <p>
-                                        <strong>Departure:</strong>{" "}
-                                        {new Date(
-                                            ride.departureDate
-                                        ).toLocaleString("en-IN")}
-                                    </p>
-
-                                    <p>
-                                        <strong>Available Seats:</strong>{" "}
-                                        {ride.availableSeats}
-                                    </p>
-
-                                    <p>
-                                        <strong>Vehicle:</strong>{" "}
-                                        {ride.vehicle}
-                                    </p>
-
-                                    <p>
-                                        <strong>Fare Per Seat:</strong>{" "}
-                                        ₹{ride.farePerSeat}
-                                    </p>
-
-                                    <p>
-                                        <strong>Live Tracking:</strong>{" "}
-                                        {ride.liveStatus || "inactive"}
-                                    </p>
-
-                                </div>
-
-                                {/* Description */}
-                                {ride.description && (
-                                    <p className="my-ride-description">
-                                        {ride.description}
-                                    </p>
-                                )}
-
-                                {/* View Passengers Button */}
-                                <button
-                                    className="view-passengers-btn"
-                                    onClick={() =>
-                                        handleViewPassengers(ride._id)
-                                    }
-                                    disabled={
-                                        passengerLoading === ride._id
-                                    }
+                            return (
+                                <article
+                                    className="my-ride-card"
+                                    key={ride._id}
                                 >
-                                    {passengerLoading === ride._id
-                                        ? "Loading Passengers..."
-                                        : selectedRide === ride._id
-                                            ? "Hide Passengers ↑"
-                                            : "View Passengers 👥"}
-                                </button>
 
-                                {/* Passenger Error */}
-                                {selectedRide === ride._id &&
-                                    passengerError && (
-                                        <p className="my-rides-error">
-                                            {passengerError}
-                                        </p>
+                                    {/* CARD HEADER */}
+                                    <div className="my-ride-header">
+                                        <div>
+                                            <span className="my-ride-card-label">
+                                                PUBLISHED JOURNEY
+                                            </span>
+
+                                            <h3>Ride details</h3>
+                                        </div>
+
+                                        <span
+                                            className={`my-ride-status ${ride.status}`}
+                                        >
+                                            <span className="status-dot"></span>
+                                            {getStatusLabel(ride.status)}
+                                        </span>
+                                    </div>
+
+                                    {/* ROUTE */}
+                                    <div className="my-ride-route">
+
+                                        <div className="route-point">
+                                            <span className="route-marker pickup-marker"></span>
+
+                                            <div>
+                                                <span className="route-label">
+                                                    PICKUP
+                                                </span>
+
+                                                <h3>{ride.pickup}</h3>
+                                            </div>
+                                        </div>
+
+                                        <div className="route-connector">
+                                            <span></span>
+                                        </div>
+
+                                        <div className="route-point">
+                                            <span className="route-marker destination-marker"></span>
+
+                                            <div>
+                                                <span className="route-label">
+                                                    DESTINATION
+                                                </span>
+
+                                                <h3>{ride.destination}</h3>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    {/* DEPARTURE */}
+                                    <div className="my-ride-departure">
+                                        <span className="ride-detail-label">
+                                            DEPARTURE
+                                        </span>
+
+                                        <strong>
+                                            {formatDeparture(ride.departureDate)}
+                                        </strong>
+                                    </div>
+
+                                    {/* RIDE DETAILS */}
+                                    <div className="my-ride-details">
+
+                                        <div className="ride-detail-item">
+                                            <span className="ride-detail-label">
+                                                Available seats
+                                            </span>
+
+                                            <strong>
+                                                {ride.availableSeats}
+                                            </strong>
+                                        </div>
+
+                                        <div className="ride-detail-item">
+                                            <span className="ride-detail-label">
+                                                Vehicle
+                                            </span>
+
+                                            <strong>
+                                                {ride.vehicle || "Not specified"}
+                                            </strong>
+                                        </div>
+
+                                        <div className="ride-detail-item">
+                                            <span className="ride-detail-label">
+                                                Fare per seat
+                                            </span>
+
+                                            <strong className="ride-fare">
+                                                ₹{formatCurrency(ride.farePerSeat)}
+                                            </strong>
+                                        </div>
+
+                                        <div className="ride-detail-item">
+                                            <span className="ride-detail-label">
+                                                Live tracking
+                                            </span>
+
+                                            <strong
+                                                className={`live-status-text ${
+                                                    ride.liveStatus === "live"
+                                                        ? "tracking-active"
+                                                        : ""
+                                                }`}
+                                            >
+                                                {getStatusLabel(
+                                                    ride.liveStatus || "inactive"
+                                                )}
+                                            </strong>
+                                        </div>
+
+                                    </div>
+
+                                    {/* DESCRIPTION */}
+                                    {ride.description && (
+                                        <div className="my-ride-description">
+                                            <span className="ride-detail-label">
+                                                DESCRIPTION
+                                            </span>
+
+                                            <p>{ride.description}</p>
+                                        </div>
                                     )}
 
-                                {/* Passenger Details */}
-                                {selectedRide === ride._id &&
-                                    passengerData[ride._id] && (
+                                    {/* PASSENGER BUTTON */}
+                                    <button
+                                        className="view-passengers-btn"
+                                        onClick={() =>
+                                            handleViewPassengers(ride._id)
+                                        }
+                                        disabled={
+                                            passengerLoading === ride._id
+                                        }
+                                    >
+                                        <span>
+                                            {passengerLoading === ride._id
+                                                ? "Loading passengers..."
+                                                : selectedRide === ride._id
+                                                    ? "Hide passenger details"
+                                                    : "View passengers"}
+                                        </span>
 
-                                        <div className="passengers-section">
+                                        <span>
+                                            {selectedRide === ride._id ? "↑" : "↓"}
+                                        </span>
+                                    </button>
 
-                                            <h3>Passenger Details</h3>
-
-                                            <div className="passenger-stats">
-
-                                                <div>
-                                                    <h4>
-                                                        {passengerData[ride._id]
-                                                            .statistics
-                                                            .confirmedBookings}
-                                                    </h4>
-                                                    <p>Confirmed Bookings</p>
-                                                </div>
-
-                                                <div>
-                                                    <h4>
-                                                        {passengerData[ride._id]
-                                                            .statistics
-                                                            .totalSeatsBooked}
-                                                    </h4>
-                                                    <p>Seats Booked</p>
-                                                </div>
-
-                                                <div>
-                                                    <h4>
-                                                        ₹{passengerData[ride._id]
-                                                            .statistics
-                                                            .totalFare}
-                                                    </h4>
-                                                    <p>Total Fare</p>
-                                                </div>
-
+                                    {/* PASSENGER ERROR */}
+                                    {selectedRide === ride._id &&
+                                        passengerError && (
+                                            <div className="passenger-error">
+                                                {passengerError}
                                             </div>
+                                        )}
 
-                                            {passengerData[ride._id]
-                                                .bookings.length === 0 ? (
+                                    {/* PASSENGER DETAILS */}
+                                    {selectedRide === ride._id &&
+                                        passengerInfo && (
 
-                                                <div className="no-passengers">
-                                                    <p>
-                                                        No passengers have
-                                                        booked this ride yet.
-                                                    </p>
+                                            <section className="passengers-section">
+
+                                                <div className="passengers-section-heading">
+                                                    <div>
+                                                        <span className="my-rides-eyebrow">
+                                                            BOOKING OVERVIEW
+                                                        </span>
+
+                                                        <h3>Passenger details</h3>
+                                                    </div>
+
+                                                    <span className="passenger-count">
+                                                        {bookings.length} booking
+                                                        {bookings.length !== 1 ? "s" : ""}
+                                                    </span>
                                                 </div>
 
-                                            ) : (
+                                                {/* PASSENGER STATISTICS */}
+                                                <div className="passenger-stats">
 
-                                                <div className="passenger-list">
+                                                    <div>
+                                                        <span>Confirmed bookings</span>
+                                                        <h4>
+                                                            {statistics.confirmedBookings ?? 0}
+                                                        </h4>
+                                                    </div>
 
-                                                    {passengerData[ride._id]
-                                                        .bookings.map(
-                                                            (booking) => (
+                                                    <div>
+                                                        <span>Seats booked</span>
+                                                        <h4>
+                                                            {statistics.totalSeatsBooked ?? 0}
+                                                        </h4>
+                                                    </div>
 
-                                                                <div
-                                                                    className="passenger-card"
-                                                                    key={booking._id}
-                                                                >
+                                                    <div>
+                                                        <span>Total fare</span>
+                                                        <h4>
+                                                            ₹{formatCurrency(
+                                                                statistics.totalFare
+                                                            )}
+                                                        </h4>
+                                                    </div>
 
-                                                                    <div className="passenger-header">
+                                                </div>
+
+                                                {/* NO PASSENGERS */}
+                                                {bookings.length === 0 ? (
+                                                    <div className="no-passengers">
+                                                        <h4>No passengers yet</h4>
+
+                                                        <p>
+                                                            Passenger booking
+                                                            information will appear
+                                                            here when someone books
+                                                            this ride.
+                                                        </p>
+                                                    </div>
+                                                ) : (
+
+                                                    <div className="passenger-list">
+
+                                                        {bookings.map((booking) => (
+
+                                                            <div
+                                                                className="passenger-card"
+                                                                key={booking._id}
+                                                            >
+
+                                                                <div className="passenger-header">
+
+                                                                    <div>
+                                                                        <span className="passenger-card-label">
+                                                                            PASSENGER
+                                                                        </span>
 
                                                                         <h4>
                                                                             {booking.passenger
                                                                                 ?.fullName ||
                                                                                 "Passenger unavailable"}
                                                                         </h4>
-
-                                                                        <span
-                                                                            className={`booking-status ${booking.status}`}
-                                                                        >
-                                                                            {booking.status}
-                                                                        </span>
-
                                                                     </div>
 
-                                                                    <p>
-                                                                        <strong>Email:</strong>{" "}
-                                                                        {booking.passenger
-                                                                            ?.email || "N/A"}
-                                                                    </p>
-
-                                                                    <p>
-                                                                        <strong>Phone:</strong>{" "}
-                                                                        {booking.passenger
-                                                                            ?.phone || "N/A"}
-                                                                    </p>
-
-                                                                    <p>
-                                                                        <strong>Seats Booked:</strong>{" "}
-                                                                        {booking.seatsBooked}
-                                                                    </p>
-
-                                                                    <p>
-                                                                        <strong>Total Fare:</strong>{" "}
-                                                                        ₹{booking.totalFare}
-                                                                    </p>
-
-                                                                    <p>
-                                                                        <strong>Booking Date:</strong>{" "}
-                                                                        {new Date(
-                                                                            booking.createdAt
-                                                                        ).toLocaleDateString(
-                                                                            "en-IN"
+                                                                    <span
+                                                                        className={`booking-status ${booking.status}`}
+                                                                    >
+                                                                        {getStatusLabel(
+                                                                            booking.status
                                                                         )}
-                                                                    </p>
+                                                                    </span>
 
                                                                 </div>
 
-                                                            ))}
+                                                                <div className="passenger-details-grid">
 
-                                                </div>
+                                                                    <div>
+                                                                        <span>Email</span>
+                                                                        <strong>
+                                                                            {booking.passenger
+                                                                                ?.email || "N/A"}
+                                                                        </strong>
+                                                                    </div>
 
-                                            )}
+                                                                    <div>
+                                                                        <span>Phone</span>
+                                                                        <strong>
+                                                                            {booking.passenger
+                                                                                ?.phone || "N/A"}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Seats booked</span>
+                                                                        <strong>
+                                                                            {booking.seatsBooked}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Total fare</span>
+                                                                        <strong>
+                                                                            ₹{formatCurrency(
+                                                                                booking.totalFare
+                                                                            )}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Booking date</span>
+                                                                        <strong>
+                                                                            {booking.createdAt
+                                                                                ? new Date(
+                                                                                    booking.createdAt
+                                                                                ).toLocaleDateString(
+                                                                                    "en-IN"
+                                                                                )
+                                                                                : "N/A"}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        ))}
+
+                                                    </div>
+
+                                                )}
+
+                                            </section>
+                                        )}
+
+                                    {/* CHAT AND LIVE TRACKING */}
+                                    {isActive && (
+                                        <div className="my-ride-navigation-actions">
+
+                                            <Link
+                                                to={`/chat/${ride._id}`}
+                                                className="ride-chat-action"
+                                            >
+                                                <span>Chat</span>
+                                                Open Ride Chat
+                                                <span className="action-arrow">→</span>
+                                            </Link>
+
+                                            <Link
+                                                to={`/live-tracking/${ride._id}`}
+                                                className="ride-tracking-action"
+                                            >
+                                                <span>Live</span>
+                                                Live Tracking
+                                                <span className="action-arrow">→</span>
+                                            </Link>
 
                                         </div>
                                     )}
 
-                                {/* CHAT AND LIVE TRACKING BUTTONS */}
-                                {(ride.status === "available" ||
-                                    ride.status === "full") && (
-
-                                    <div style={{
-                                        display: "flex",
-                                        flexWrap: "wrap",
-                                        gap: "10px",
-                                        marginTop: "15px",
-                                        marginBottom: "15px"
-                                    }}>
-
-                                        <Link
-                                            to={`/chat/${ride._id}`}
-                                            style={{
-                                                flex: "1",
-                                                display: "inline-block",
-                                                backgroundColor: "#7c3aed",
-                                                color: "#ffffff",
-                                                padding: "12px 15px",
-                                                borderRadius: "8px",
-                                                textDecoration: "none",
-                                                fontWeight: "600",
-                                                fontSize: "14px",
-                                                textAlign: "center"
-                                            }}
+                                    {/* COMPLETE RIDE */}
+                                    {isActive && isPastDeparture && (
+                                        <button
+                                            className="complete-ride-btn"
+                                            onClick={() =>
+                                                handleCompleteRide(ride._id)
+                                            }
+                                            disabled={
+                                                completingRide === ride._id
+                                            }
                                         >
-                                            💬 Open Ride Chat
-                                        </Link>
+                                            {completingRide === ride._id
+                                                ? "Completing ride..."
+                                                : "✓ Complete Ride"}
+                                        </button>
+                                    )}
 
-                                        <Link
-                                            to={`/live-tracking/${ride._id}`}
-                                            style={{
-                                                flex: "1",
-                                                display: "inline-block",
-                                                backgroundColor: "#16a34a",
-                                                color: "#ffffff",
-                                                padding: "12px 15px",
-                                                borderRadius: "8px",
-                                                textDecoration: "none",
-                                                fontWeight: "600",
-                                                fontSize: "14px",
-                                                textAlign: "center"
-                                            }}
+                                    {/* CANCEL RIDE */}
+                                    {isActive && !isPastDeparture && (
+                                        <button
+                                            className="cancel-ride-btn"
+                                            onClick={() =>
+                                                handleCancelRide(ride._id)
+                                            }
+                                            disabled={
+                                                cancellingRide === ride._id
+                                            }
                                         >
-                                            📍 Open Live Tracking
-                                        </Link>
+                                            {cancellingRide === ride._id
+                                                ? "Cancelling ride..."
+                                                : "Cancel Ride"}
+                                        </button>
+                                    )}
 
-                                    </div>
-                                )}
-
-                                {/* COMPLETE RIDE BUTTON */}
-                                {(ride.status === "available" ||
-                                    ride.status === "full") &&
-                                    new Date(ride.departureDate) <= new Date() && (
-
-                                    <button
-                                        onClick={() =>
-                                            handleCompleteRide(ride._id)
-                                        }
-                                        disabled={
-                                            completingRide === ride._id
-                                        }
-                                        style={{
-                                            backgroundColor: "#2563eb",
-                                            color: "#ffffff",
-                                            padding: "12px 20px",
-                                            border: "none",
-                                            borderRadius: "8px",
-                                            cursor: "pointer",
-                                            fontWeight: "600",
-                                            marginTop: "10px",
-                                            width: "100%"
-                                        }}
-                                    >
-                                        {completingRide === ride._id
-                                            ? "Completing..."
-                                            : "✓ Complete Ride"}
-                                    </button>
-                                )}
-
-                                {/* CANCEL RIDE BUTTON */}
-                                {(ride.status === "available" ||
-                                    ride.status === "full") &&
-                                    new Date(ride.departureDate) > new Date() && (
-
-                                    <button
-                                        className="cancel-ride-btn"
-                                        onClick={() =>
-                                            handleCancelRide(ride._id)
-                                        }
-                                        disabled={
-                                            cancellingRide === ride._id
-                                        }
-                                    >
-                                        {cancellingRide === ride._id
-                                            ? "Cancelling..."
-                                            : "Cancel Ride"}
-                                    </button>
-                                )}
-
-                            </div>
-
-                        ))}
+                                </article>
+                            );
+                        })}
 
                     </div>
                 )}
 
             </div>
-        </div>
+        </main>
     );
 };
 

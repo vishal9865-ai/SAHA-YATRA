@@ -9,9 +9,15 @@ const {
     completeRide
 } = require("../controllers/rideController");
 
+// Existing HGTC-RM matching controller
 const {
     findMatchingRides
 } = require("../controllers/rideMatchingController");
+
+// New Smart Matching controller
+const {
+    findSmartMatchingRides
+} = require("../controllers/smartRideMatchingController");
 
 const authMiddleware = require("../middleware/authMiddleware");
 
@@ -19,30 +25,30 @@ const authMiddleware = require("../middleware/authMiddleware");
 // HGTC-RM MATCHING
 // =====================================
 
-// Find and rank rides using HGTC-RM
+router.post("/match", authMiddleware, findMatchingRides);
+
+// =====================================
+// AI SMART RIDE MATCHING
+// =====================================
+
 router.post(
-    "/match",
+    "/smart-match",
     authMiddleware,
-    findMatchingRides
+    findSmartMatchingRides
 );
 
 // =====================================
 // EXISTING RIDE ROUTES
 // =====================================
 
-// Publish a ride
 router.post("/publish", authMiddleware, publishRide);
 
-// Get all available rides
 router.get("/", getAllRides);
 
-// Get rides published by logged-in user
 router.get("/my-rides", authMiddleware, getMyRides);
 
-// Cancel a published ride
 router.patch("/cancel/:rideId", authMiddleware, cancelRide);
 
-// Complete a published ride
 router.patch("/complete/:rideId", authMiddleware, completeRide);
 
 module.exports = router;

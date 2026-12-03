@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 
 import Navbar from "./components/navbar";
+import Footer from "./components/footer";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Home from "./pages/home";
@@ -19,8 +20,8 @@ import EmergencyContact from "./pages/EmergencyContact";
 import RideChat from "./pages/rideChat";
 import Profile from "./pages/profile";
 
-// Admin Dashboard
 import AdminDashboard from "./pages/adminDashboard";
+import About from "./pages/about";
 
 import "./App.css";
 
@@ -32,6 +33,8 @@ function App() {
 
                 <Routes>
                     <Route path="/" element={<Home />} />
+
+                    <Route path="/about" element={<About />} />
 
                     <Route path="/login" element={<Login />} />
 
@@ -127,7 +130,6 @@ function App() {
                         }
                     />
 
-                    {/* ADMIN DASHBOARD */}
                     <Route
                         path="/admin"
                         element={
@@ -136,8 +138,9 @@ function App() {
                             </ProtectedRoute>
                         }
                     />
-
                 </Routes>
+
+                <Footer />
             </BrowserRouter>
         </AuthProvider>
     );

@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../services/api";
 
-// Load Razorpay Checkout script
+// =====================================
+// LOAD RAZORPAY CHECKOUT
+// =====================================
+
 const loadRazorpayScript = () => {
     return new Promise((resolve) => {
         if (window.Razorpay) {
@@ -13,7 +16,6 @@ const loadRazorpayScript = () => {
         const script = document.createElement("script");
 
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
-
         script.onload = () => resolve(true);
         script.onerror = () => resolve(false);
 
@@ -21,9 +23,13 @@ const loadRazorpayScript = () => {
     });
 };
 
-// Convert an address into GPS coordinates
+// =====================================
+// CONVERT ADDRESS INTO GPS COORDINATES
+// =====================================
+
 const getCoordinates = async (address) => {
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(address)}`;
+    const url =
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(address)}`;
 
     const response = await fetch(url, {
         headers: {
@@ -32,7 +38,9 @@ const getCoordinates = async (address) => {
     });
 
     if (!response.ok) {
-        throw new Error("Unable to find the location. Please try again.");
+        throw new Error(
+            "Unable to find the location. Please try again."
+        );
     }
 
     const results = await response.json();
@@ -47,8 +55,13 @@ const getCoordinates = async (address) => {
     };
 };
 
+// =====================================
+// MAIN COMPONENT
+// =====================================
+
 const FindRide = () => {
     const [rides, setRides] = useState([]);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [bookingRideId, setBookingRideId] = useState(null);
@@ -62,82 +75,104 @@ const FindRide = () => {
         departureTime: ""
     });
 
-    const [matchingSearchActive, setMatchingSearchActive] = useState(false);
+    const [matchingSearchActive, setMatchingSearchActive] =
+        useState(false);
 
-    // Passenger GPS coordinates
+    const [matchingMode, setMatchingMode] = useState("hgtc");
+
     const [searchCoordinates, setSearchCoordinates] = useState({
         pickup: null,
         destination: null
     });
 
-    const [searchingLocations, setSearchingLocations] = useState(false);
+    const [searchingLocations, setSearchingLocations] =
+        useState(false);
+
     const [locationMessage, setLocationMessage] = useState("");
 
-    // FETCH RIDES AND DRIVER RATINGS
+    // =====================================
+    // FETCH DRIVER RATINGS
+    // =====================================
+
+    const fetchDriverRatings = async (rideList) => {
+        const driverIds = [
+            ...new Set(
+                rideList
+                    .map((ride) =>
+                        typeof ride.driver === "object"
+                            ? ride.driver?._id
+                            : ride.driver
+                    )
+                    .filter(Boolean)
+            )
+        ];
+
+        const ratingsResults = await Promise.all(
+            driverIds.map(async (driverId) => {
+                try {
+                    const response = await API.get(
+                        `/reviews/driver/${driverId}`
+                    );
+
+                    return {
+                        driverId,
+                        data: response.data
+                    };
+                } catch (err) {
+                    console.error(
+                        `Unable to fetch ratings for driver ${driverId}`,
+                        err
+                    );
+
+                    return {
+                        driverId,
+                        data: {
+                            averageRating: 0,
+                            totalReviews: 0,
+                            reviews: []
+                        }
+                    };
+                }
+            })
+        );
+
+        const ratingsMap = {};
+
+        ratingsResults.forEach((result) => {
+            ratingsMap[result.driverId] = result.data;
+        });
+
+        setDriverRatings(ratingsMap);
+    };
+
+    // =====================================
+    // FETCH ALL AVAILABLE RIDES
+    // =====================================
 
     const fetchRides = async () => {
         try {
             setLoading(true);
             setError("");
+
             setMatchingSearchActive(false);
+            setMatchingMode("hgtc");
 
             const response = await API.get("/rides");
+
             const fetchedRides = response.data.rides || [];
 
             setRides(fetchedRides);
 
-            const driverIds = [
-                ...new Set(
-                    fetchedRides
-                        .map((ride) =>
-                            typeof ride.driver === "object"
-                                ? ride.driver?._id
-                                : ride.driver
-                        )
-                        .filter(Boolean)
-                )
-            ];
-
-            const ratingsResults = await Promise.all(
-                driverIds.map(async (driverId) => {
-                    try {
-                        const ratingResponse = await API.get(`/reviews/driver/${driverId}`);
-
-                        return {
-                            driverId,
-                            data: ratingResponse.data
-                        };
-                    } catch (err) {
-                        console.error(
-                            `Unable to fetch ratings for driver ${driverId}`,
-                            err
-                        );
-
-                        return {
-                            driverId,
-                            data: {
-                                averageRating: 0,
-                                totalReviews: 0,
-                                reviews: []
-                            }
-                        };
-                    }
-                })
-            );
-
-            const ratingsMap = {};
-
-            ratingsResults.forEach((result) => {
-                ratingsMap[result.driverId] = result.data;
-            });
-
-            setDriverRatings(ratingsMap);
+            await fetchDriverRatings(fetchedRides);
 
         } catch (err) {
+            console.error("Fetch Rides Error:", err);
+
             setError(
                 err.response?.data?.message ||
                 "Unable to fetch rides. Please try again."
             );
+
         } finally {
             setLoading(false);
         }
@@ -147,30 +182,39 @@ const FindRide = () => {
         fetchRides();
     }, []);
 
-    // FIND AND MATCH RIDES USING HGTC-RM
+    // =====================================
+    // HGTC-RM AND AI SMART MATCH SEARCH
+    // =====================================
 
-    const handleSearchLocations = async () => {
+    const handleSearchLocations = async (mode = "hgtc") => {
         const pickup = search.pickup.trim();
         const destination = search.destination.trim();
 
         if (!pickup || !destination) {
-            setLocationMessage("");
-            alert("Please enter both pickup and destination locations.");
+            alert(
+                "Please enter both pickup and destination locations."
+            );
             return;
         }
 
         if (!search.departureTime) {
-            alert("Please select your expected departure date and time.");
+            alert(
+                "Please select your expected departure date and time."
+            );
             return;
         }
 
-        const passengerDepartureTime = new Date(search.departureTime);
+        const passengerDepartureTime = new Date(
+            search.departureTime
+        );
 
         if (
             Number.isNaN(passengerDepartureTime.getTime()) ||
             passengerDepartureTime <= new Date()
         ) {
-            alert("Please select a future departure date and time.");
+            alert(
+                "Please select a future departure date and time."
+            );
             return;
         }
 
@@ -178,17 +222,31 @@ const FindRide = () => {
             setSearchingLocations(true);
             setLoading(true);
             setError("");
+
             setMatchingSearchActive(false);
-            setLocationMessage("Finding pickup location...");
+            setMatchingMode(mode);
 
-            const pickupCoordinates = await getCoordinates(pickup);
+            setLocationMessage(
+                "Finding pickup location..."
+            );
 
-            setLocationMessage("Finding destination location...");
+            // Find pickup coordinates
+            const pickupCoordinates = await getCoordinates(
+                pickup
+            );
 
-            // Wait before the second request to respect public Nominatim usage limits
-            await new Promise((resolve) => setTimeout(resolve, 1100));
+            setLocationMessage(
+                "Finding destination location..."
+            );
 
-            const destinationCoordinates = await getCoordinates(destination);
+            // Respect Nominatim usage limits
+            await new Promise((resolve) =>
+                setTimeout(resolve, 1100)
+            );
+
+            const destinationCoordinates = await getCoordinates(
+                destination
+            );
 
             setSearchCoordinates({
                 pickup: pickupCoordinates,
@@ -196,79 +254,67 @@ const FindRide = () => {
             });
 
             setLocationMessage(
-                "Locations found. Checking nearby rides and route compatibility..."
+                mode === "smart"
+                    ? "AI Smart Matching is analyzing your route, timing and fare..."
+                    : "Checking nearby rides and route compatibility..."
             );
 
-            // Send passenger details to the HGTC-RM backend
-            const matchResponse = await API.post("/rides/match", {
+            const requestBody = {
                 pickupLatitude: pickupCoordinates.latitude,
                 pickupLongitude: pickupCoordinates.longitude,
-                destinationLatitude: destinationCoordinates.latitude,
-                destinationLongitude: destinationCoordinates.longitude,
-                departureTime: passengerDepartureTime.toISOString()
-            });
 
-            const matchedRides = matchResponse.data.matches || [];
+                destinationLatitude:
+                    destinationCoordinates.latitude,
+
+                destinationLongitude:
+                    destinationCoordinates.longitude,
+
+                departureTime:
+                    passengerDepartureTime.toISOString()
+            };
+
+            // =====================================
+            // CALL SELECTED MATCHING API
+            // =====================================
+
+            const endpoint =
+                mode === "smart"
+                    ? "/rides/smart-match"
+                    : "/rides/match";
+
+            const matchResponse = await API.post(
+                endpoint,
+                requestBody
+            );
+
+            const matchedRides =
+                matchResponse.data.matches || [];
 
             setRides(matchedRides);
+
             setMatchingSearchActive(true);
+            setMatchingMode(mode);
 
-            // Fetch ratings for matched drivers
-            const driverIds = [
-                ...new Set(
-                    matchedRides
-                        .map((ride) =>
-                            typeof ride.driver === "object"
-                                ? ride.driver?._id
-                                : ride.driver
-                        )
-                        .filter(Boolean)
-                )
-            ];
+            // Fetch matched drivers' ratings
+            await fetchDriverRatings(matchedRides);
 
-            const ratingsResults = await Promise.all(
-                driverIds.map(async (driverId) => {
-                    try {
-                        const ratingResponse = await API.get(`/reviews/driver/${driverId}`);
-
-                        return {
-                            driverId,
-                            data: ratingResponse.data
-                        };
-                    } catch (ratingError) {
-                        console.error(
-                            `Unable to fetch ratings for driver ${driverId}`,
-                            ratingError
-                        );
-
-                        return {
-                            driverId,
-                            data: {
-                                averageRating: 0,
-                                totalReviews: 0,
-                                reviews: []
-                            }
-                        };
-                    }
-                })
-            );
-
-            const ratingsMap = {};
-
-            ratingsResults.forEach((result) => {
-                ratingsMap[result.driverId] = result.data;
-            });
-
-            setDriverRatings(ratingsMap);
-
-            setLocationMessage(
-                matchedRides.length
-                    ? `${matchedRides.length} compatible ride(s) found and ranked.`
-                    : "No compatible rides found. Try another time or location."
-            );
+            if (matchedRides.length > 0) {
+                setLocationMessage(
+                    mode === "smart"
+                        ? `${matchedRides.length} AI Smart Match recommendation(s) found and ranked.`
+                        : `${matchedRides.length} HGTC-RM compatible ride(s) found and ranked.`
+                );
+            } else {
+                setLocationMessage(
+                    "No compatible rides found. Try another location or departure time."
+                );
+            }
 
         } catch (err) {
-            console.error("HGTC-RM Search Error:", err);
+            console.error(
+                `${mode === "smart" ? "AI Smart Match" : "HGTC-RM"} Search Error:`,
+                err
+            );
 
             setSearchCoordinates({
                 pickup: null,
@@ -289,17 +335,27 @@ const FindRide = () => {
         }
     };
 
-    // VERIFY PAYMENT WITH BACKEND
+    // =====================================
+    // VERIFY PAYMENT
+    // =====================================
 
-    const verifyPayment = async (paymentResponse, bookingId) => {
+    const verifyPayment = async (
+        paymentResponse,
+        bookingId
+    ) => {
         try {
             const response = await API.post(
                 "/bookings/verify-payment",
                 {
                     bookingId,
-                    razorpay_order_id: paymentResponse.razorpay_order_id,
-                    razorpay_payment_id: paymentResponse.razorpay_payment_id,
-                    razorpay_signature: paymentResponse.razorpay_signature
+                    razorpay_order_id:
+                        paymentResponse.razorpay_order_id,
+
+                    razorpay_payment_id:
+                        paymentResponse.razorpay_payment_id,
+
+                    razorpay_signature:
+                        paymentResponse.razorpay_signature
                 }
             );
 
@@ -311,7 +367,10 @@ const FindRide = () => {
             await fetchRides();
 
         } catch (err) {
-            console.error("Payment Verification Error:", err);
+            console.error(
+                "Payment Verification Error:",
+                err
+            );
 
             alert(
                 err.response?.data?.message ||
@@ -319,12 +378,15 @@ const FindRide = () => {
             );
 
             await fetchRides();
+
         } finally {
             setBookingRideId(null);
         }
     };
 
-    // HANDLE FAILED OR DISMISSED PAYMENT
+    // =====================================
+    // HANDLE FAILED PAYMENT
+    // =====================================
 
     const handlePaymentFailure = async (bookingId) => {
         try {
@@ -358,7 +420,9 @@ const FindRide = () => {
         }
     };
 
-    // BOOK A RIDE AND OPEN RAZORPAY CHECKOUT
+    // =====================================
+    // BOOK A RIDE AND OPEN RAZORPAY
+    // =====================================
 
     const handleBookRide = async (ride) => {
         if (bookingRideId) return;
@@ -397,7 +461,6 @@ const FindRide = () => {
 
             setBookingRideId(ride._id);
 
-            // Load Razorpay Checkout
             const scriptLoaded = await loadRazorpayScript();
 
             if (!scriptLoaded) {
@@ -409,7 +472,6 @@ const FindRide = () => {
                 return;
             }
 
-            // Create booking and Razorpay order
             const response = await API.post(
                 "/bookings/book",
                 {
@@ -436,15 +498,17 @@ const FindRide = () => {
                 );
             }
 
-            // Refresh rides after seats are reserved
             await fetchRides();
 
             const options = {
                 key: keyId,
                 amount: order.amount,
                 currency: order.currency,
+
                 name: "SAHA YATRA",
+
                 description: "Campus Ride Booking",
+
                 order_id: order.id,
 
                 handler: async function (paymentResponse) {
@@ -457,12 +521,14 @@ const FindRide = () => {
                 prefill: {},
 
                 theme: {
-                    color: "#2563eb"
+                    color: "#18c58f"
                 },
 
                 modal: {
                     ondismiss: async function () {
-                        await handlePaymentFailure(bookingId);
+                        await handlePaymentFailure(
+                            bookingId
+                        );
 
                         alert(
                             "Payment window closed. Your payment status will be checked and your booking updated accordingly."
@@ -473,19 +539,24 @@ const FindRide = () => {
 
             const razorpay = new window.Razorpay(options);
 
-            razorpay.on("payment.failed", async function (paymentResponse) {
-                console.error(
-                    "Razorpay Payment Failed:",
-                    paymentResponse.error
-                );
+            razorpay.on(
+                "payment.failed",
+                async function (paymentResponse) {
+                    console.error(
+                        "Razorpay Payment Failed:",
+                        paymentResponse.error
+                    );
 
-                await handlePaymentFailure(bookingId);
+                    await handlePaymentFailure(
+                        bookingId
+                    );
 
-                alert(
-                    paymentResponse.error?.description ||
-                    "Payment failed. Please try again."
-                );
-            });
+                    alert(
+                        paymentResponse.error?.description ||
+                        "Payment failed. Please try again."
+                    );
+                }
+            );
 
             alert(`Total amount to pay: ₹${totalFare}`);
 
@@ -501,11 +572,14 @@ const FindRide = () => {
             );
 
             setBookingRideId(null);
+
             await fetchRides();
         }
     };
 
+    // =====================================
     // TOGGLE DRIVER REVIEWS
+    // =====================================
 
     const toggleReviews = (driverId) => {
         setExpandedReviews((previous) => ({
@@ -514,42 +588,288 @@ const FindRide = () => {
         }));
     };
 
-    // SEARCH RIDES
+    // =====================================
+    // FILTER RIDES
+    // =====================================
 
     const filteredRides = matchingSearchActive
         ? rides
         : rides.filter((ride) => {
-            const pickupMatch = (ride.pickup || "")
+            const pickupMatch = (
+                ride.pickup || ""
+            )
                 .toLowerCase()
                 .includes(search.pickup.toLowerCase());
 
-            const destinationMatch = (ride.destination || "")
+            const destinationMatch = (
+                ride.destination || ""
+            )
                 .toLowerCase()
                 .includes(search.destination.toLowerCase());
 
             return pickupMatch && destinationMatch;
         });
 
-    // UI
+    // =====================================
+    // MATCH SCORE DISPLAY
+    // =====================================
+
+    const renderMatchingScore = (ride) => {
+        if (!matchingSearchActive) return null;
+
+        if (matchingMode === "smart") {
+            const scores = ride.factorScores || {};
+
+            return (
+                <div
+                    className="matching-score"
+                    style={{
+                        marginTop: "12px",
+                        padding: "15px",
+                        borderRadius: "10px",
+                        background: "rgba(24,197,143,0.10)",
+                        border: "1px solid rgba(24,197,143,0.35)"
+                    }}
+                >
+                    <div
+                        style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "8px"
+                        }}
+                    >
+                        <strong
+                            style={{
+                                color: "#18c58f",
+                                fontSize: "16px"
+                            }}
+                        >
+                            AI Smart Match
+                        </strong>
+
+                        <span
+                            style={{
+                                padding: "5px 10px",
+                                borderRadius: "20px",
+                                background: "#18c58f",
+                                color: "#071b16",
+                                fontWeight: "700",
+                                fontSize: "12px"
+                            }}
+                        >
+                            {ride.recommendation || "Recommended"}
+                        </span>
+                    </div>
+
+                    <h2
+                        style={{
+                            margin: "12px 0 5px",
+                            color: "#18c58f"
+                        }}
+                    >
+                        {Number(
+                            ride.matchPercentage ??
+                            ride.matchScore ??
+                            0
+                        ).toFixed(1)}% Match
+                    </h2>
+
+                    <p
+                        style={{
+                            fontSize: "13px",
+                            color: "#a7b3c5",
+                            margin: "5px 0"
+                        }}
+                    >
+                        Your ride compatibility score
+                    </p>
+
+                    <div
+                        style={{
+                            height: "7px",
+                            background: "#29374d",
+                            borderRadius: "10px",
+                            overflow: "hidden",
+                            margin: "10px 0"
+                        }}
+                    >
+                        <div
+                            style={{
+                                height: "100%",
+                                width: `${Math.min(
+                                    100,
+                                    Math.max(
+                                        0,
+                                        Number(
+                                            ride.matchPercentage ??
+                                            ride.matchScore ??
+                                            0
+                                        )
+                                    )
+                                )}%`,
+                                background: "#18c58f",
+                                borderRadius: "10px"
+                            }}
+                        />
+                    </div>
+
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns:
+                                "repeat(auto-fit, minmax(130px, 1fr))",
+                            gap: "8px",
+                            marginTop: "12px",
+                            fontSize: "12px",
+                            color: "#a7b3c5"
+                        }}
+                    >
+                        <span>
+                            Pickup: {Number(scores.pickup || 0).toFixed(0)}%
+                        </span>
+
+                        <span>
+                            Destination: {Number(scores.destination || 0).toFixed(0)}%
+                        </span>
+
+                        <span>
+                            Time: {Number(scores.time || 0).toFixed(0)}%
+                        </span>
+
+                        <span>
+                            Road: {Number(scores.road || 0).toFixed(0)}%
+                        </span>
+
+                        <span>
+                            Fare: {Number(scores.fare || 0).toFixed(0)}%
+                        </span>
+
+                        <span>
+                            Seats: {Number(scores.seats || 0).toFixed(0)}%
+                        </span>
+                    </div>
+
+                    {ride.matchingReasons?.length > 0 && (
+                        <div style={{ marginTop: "14px" }}>
+                            <strong
+                                style={{
+                                    color: "#f1f5f9",
+                                    fontSize: "13px"
+                                }}
+                            >
+                                Why this ride matches
+                            </strong>
+
+                            <ul
+                                style={{
+                                    paddingLeft: "20px",
+                                    margin: "8px 0 0",
+                                    color: "#a7b3c5",
+                                    fontSize: "13px",
+                                    lineHeight: "1.8"
+                                }}
+                            >
+                                {ride.matchingReasons.map(
+                                    (reason, index) => (
+                                        <li key={index}>
+                                            {reason}
+                                        </li>
+                                    )
+                                )}
+                            </ul>
+                        </div>
+                    )}
+
+                    {ride.routeAnalysisAvailable === false && (
+                        <p
+                            style={{
+                                fontSize: "12px",
+                                color: "#a7b3c5",
+                                marginTop: "10px"
+                            }}
+                        >
+                            Road-route analysis was unavailable for this ride.
+                            The remaining matching factors were used.
+                        </p>
+                    )}
+
+                    <p
+                        style={{
+                            fontSize: "12px",
+                            color: "#7f8da3",
+                            marginTop: "10px"
+                        }}
+                    >
+                        Pickup distance: {ride.pickupDistanceKm} km
+                        {" · "}
+                        Destination distance: {ride.destinationDistanceKm} km
+                        {" · "}
+                        Time difference: {ride.timeDifferenceMinutes} minutes
+                    </p>
+                </div>
+            );
+        }
+
+        // Existing HGTC-RM score display
+        return (
+            <div
+                className="matching-score"
+                style={{
+                    marginTop: "12px",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    backgroundColor: "rgba(24,197,143,0.10)",
+                    border: "1px solid #29374d"
+                }}
+            >
+                <strong style={{ color: "#18c58f" }}>
+                    HGTC-RM Match Score:{" "}
+                    {Number(ride.matchScore || 0).toFixed(1)}%
+                </strong>
+
+                {ride.factorScores && (
+                    <p
+                        style={{
+                            margin: "6px 0 0",
+                            fontSize: "13px",
+                            color: "#a7b3c5"
+                        }}
+                    >
+                        Pickup: {Number(ride.factorScores.pickup || 0).toFixed(0)}% ·
+                        Route: {Number(ride.factorScores.road || 0).toFixed(0)}% ·
+                        Time: {Number(ride.factorScores.time || 0).toFixed(0)}% ·
+                        Seats: {Number(ride.factorScores.seats || 0).toFixed(0)}% ·
+                        Detour: {Number(ride.factorScores.detour || 0).toFixed(0)}%
+                    </p>
+                )}
+            </div>
+        );
+    };
+
+    // =====================================
+    // USER INTERFACE
+    // =====================================
 
     return (
         <div className="find-ride-page">
-
             <div className="find-ride-container">
 
-                <Link to="/dashboard" className="back-link">
+                <Link
+                    to="/dashboard"
+                    className="back-link"
+                >
                     ← Back to Dashboard
                 </Link>
 
                 <div className="find-ride-heading">
-
                     <h1>Find Your Ride</h1>
 
                     <p>
                         Discover available rides and travel
                         together with your campus community.
                     </p>
-
                 </div>
 
                 {/* SEARCH SECTION */}
@@ -602,7 +922,8 @@ const FindRide = () => {
                             const now = new Date();
 
                             return new Date(
-                                now.getTime() - now.getTimezoneOffset() * 60000
+                                now.getTime() -
+                                now.getTimezoneOffset() * 60000
                             )
                                 .toISOString()
                                 .slice(0, 16);
@@ -615,33 +936,120 @@ const FindRide = () => {
                         }}
                     />
 
-                    <button
-                        onClick={handleSearchLocations}
-                        disabled={loading || searchingLocations}
+                </div>
+
+                {/* MATCHING MODE SELECTOR */}
+
+                <div
+                    style={{
+                        margin: "20px 0",
+                        padding: "18px",
+                        background: "#111a2d",
+                        border: "1px solid #29374d",
+                        borderRadius: "12px"
+                    }}
+                >
+                    <h3
+                        style={{
+                            marginTop: 0,
+                            color: "#f1f5f9"
+                        }}
                     >
-                        {searchingLocations
-                            ? "Finding Locations..."
-                            : "Find Rides"}
-                    </button>
+                        Choose Your Matching System
+                    </h3>
+
+                    <p
+                        style={{
+                            color: "#a7b3c5",
+                            fontSize: "13px"
+                        }}
+                    >
+                        Select how you want SAHA YATRA to find
+                        compatible rides.
+                    </p>
+
+                    <div
+                        style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: "12px"
+                        }}
+                    >
+                        <button
+                            type="button"
+                            onClick={() =>
+                                handleSearchLocations("hgtc")
+                            }
+                            disabled={loading || searchingLocations}
+                            style={{
+                                flex: "1",
+                                minWidth: "200px",
+                                padding: "13px",
+                                borderRadius: "8px",
+                                border: "1px solid #18c58f",
+                                background:
+                                    matchingMode === "hgtc"
+                                        ? "#18c58f"
+                                        : "transparent",
+                                color:
+                                    matchingMode === "hgtc"
+                                        ? "#071b16"
+                                        : "#f1f5f9",
+                                fontWeight: "700",
+                                cursor: "pointer"
+                            }}
+                        >
+                            {searchingLocations && matchingMode === "hgtc"
+                                ? "Searching..."
+                                : "HGTC-RM Matching"}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() =>
+                                handleSearchLocations("smart")
+                            }
+                            disabled={loading || searchingLocations}
+                            style={{
+                                flex: "1",
+                                minWidth: "200px",
+                                padding: "13px",
+                                borderRadius: "8px",
+                                border: "1px solid #18c58f",
+                                background:
+                                    matchingMode === "smart"
+                                        ? "#18c58f"
+                                        : "transparent",
+                                color:
+                                    matchingMode === "smart"
+                                        ? "#071b16"
+                                        : "#f1f5f9",
+                                fontWeight: "700",
+                                cursor: "pointer"
+                            }}
+                        >
+                            {searchingLocations && matchingMode === "smart"
+                                ? "Analyzing..."
+                                : "AI Smart Match"}
+                        </button>
+                    </div>
 
                     <button
                         type="button"
-                        onClick={() => {
-                            setMatchingSearchActive(false);
-
-                            setSearchCoordinates({
-                                pickup: null,
-                                destination: null
-                            });
-
-                            setLocationMessage("");
-                            fetchRides();
-                        }}
+                        onClick={fetchRides}
                         disabled={loading || searchingLocations}
+                        style={{
+                            marginTop: "12px",
+                            padding: "10px 16px",
+                            borderRadius: "8px",
+                            border: "1px solid #34445d",
+                            background: "transparent",
+                            color: "#a7b3c5",
+                            cursor: "pointer"
+                        }}
                     >
                         Show All Rides
                     </button>
-
                 </div>
 
                 {/* LOCATION SEARCH STATUS */}
@@ -671,13 +1079,11 @@ const FindRide = () => {
                 {/* RIDE CARDS */}
 
                 {!loading && !error && (
-
                     <div className="rides-grid">
 
                         {filteredRides.length > 0 ? (
 
                             filteredRides.map((ride) => {
-
                                 const driverId =
                                     typeof ride.driver === "object"
                                         ? ride.driver?._id
@@ -687,7 +1093,9 @@ const FindRide = () => {
                                     driverRatings[driverId] || {};
 
                                 const averageRating =
-                                    Number(ratingData.averageRating || 0);
+                                    Number(
+                                        ratingData.averageRating || 0
+                                    );
 
                                 const totalReviews =
                                     ratingData.totalReviews || 0;
@@ -696,17 +1104,20 @@ const FindRide = () => {
                                     ratingData.reviews || [];
 
                                 return (
-
                                     <div
                                         className="ride-card"
                                         key={ride._id}
                                     >
 
+                                        {/* CARD HEADER */}
+
                                         <div className="ride-card-header">
 
                                             <span>
                                                 {matchingSearchActive
-                                                    ? "HGTC-RM Recommended Ride"
+                                                    ? matchingMode === "smart"
+                                                        ? "AI Smart Recommended Ride"
+                                                        : "HGTC-RM Recommended Ride"
                                                     : "Available Ride"}
                                             </span>
 
@@ -719,13 +1130,11 @@ const FindRide = () => {
                                         {/* ROUTE */}
 
                                         <div className="ride-location">
-
                                             <h3>{ride.pickup}</h3>
 
                                             <span>↓</span>
 
                                             <h3>{ride.destination}</h3>
-
                                         </div>
 
                                         {/* RIDE DETAILS */}
@@ -755,15 +1164,17 @@ const FindRide = () => {
                                                     <Link
                                                         to={`/driver/${driverId}`}
                                                         style={{
-                                                            color: "#2563eb",
+                                                            color: "#18c58f",
                                                             fontWeight: "600",
                                                             textDecoration: "none"
                                                         }}
                                                     >
-                                                        {ride.driver?.fullName || "View Driver Profile"}
+                                                        {ride.driver?.fullName ||
+                                                            "View Driver Profile"}
                                                     </Link>
                                                 ) : (
-                                                    ride.driver?.fullName || "Unknown"
+                                                    ride.driver?.fullName ||
+                                                    "Unknown"
                                                 )}
                                             </p>
 
@@ -774,43 +1185,9 @@ const FindRide = () => {
 
                                         </div>
 
-                                        {/* HGTC-RM MATCH SCORE */}
+                                        {/* MATCHING SCORE */}
 
-                                        {matchingSearchActive && (
-                                            <div
-                                                className="matching-score"
-                                                style={{
-                                                    marginTop: "12px",
-                                                    padding: "10px",
-                                                    borderRadius: "8px",
-                                                    backgroundColor: "#eff6ff",
-                                                    border: "1px solid #bfdbfe"
-                                                }}
-                                            >
-                                                <strong>
-                                                    HGTC-RM Match Score:{" "}
-                                                    {Number(
-                                                        ride.matchScore || 0
-                                                    ).toFixed(1)}%
-                                                </strong>
-
-                                                {ride.factorScores && (
-                                                    <p
-                                                        style={{
-                                                            margin: "6px 0 0",
-                                                            fontSize: "13px",
-                                                            color: "#475569"
-                                                        }}
-                                                    >
-                                                        Pickup: {Number(ride.factorScores.pickup || 0).toFixed(0)}% ·
-                                                        Route: {Number(ride.factorScores.road || 0).toFixed(0)}% ·
-                                                        Time: {Number(ride.factorScores.time || 0).toFixed(0)}% ·
-                                                        Seats: {Number(ride.factorScores.seats || 0).toFixed(0)}% ·
-                                                        Detour: {Number(ride.factorScores.detour || 0).toFixed(0)}%
-                                                    </p>
-                                                )}
-                                            </div>
-                                        )}
+                                        {renderMatchingScore(ride)}
 
                                         {/* DRIVER RATING */}
 
@@ -819,31 +1196,44 @@ const FindRide = () => {
                                             style={{
                                                 marginTop: "15px",
                                                 padding: "14px",
-                                                backgroundColor: "#f8fafc",
+                                                backgroundColor: "#111a2d",
                                                 borderRadius: "10px",
-                                                border: "1px solid #e2e8f0"
+                                                border: "1px solid #29374d"
                                             }}
                                         >
 
-                                            <h4 style={{ marginBottom: "8px" }}>
-                                                ⭐ Driver Rating
+                                            <h4
+                                                style={{
+                                                    marginBottom: "8px",
+                                                    color: "#f1f5f9"
+                                                }}
+                                            >
+                                                Driver Rating
                                             </h4>
 
                                             {totalReviews > 0 ? (
-
                                                 <>
-                                                    <p style={{
-                                                        margin: "0 0 10px",
-                                                        fontWeight: "600"
-                                                    }}>
-                                                        ⭐ {averageRating.toFixed(1)} / 5
+                                                    <p
+                                                        style={{
+                                                            margin: "0 0 10px",
+                                                            fontWeight: "600",
+                                                            color: "#f1f5f9"
+                                                        }}
+                                                    >
+                                                        ★ {averageRating.toFixed(1)} / 5
 
-                                                        <span style={{
-                                                            marginLeft: "8px",
-                                                            color: "#64748b",
-                                                            fontWeight: "normal"
-                                                        }}>
-                                                            ({totalReviews} {totalReviews === 1 ? "Review" : "Reviews"})
+                                                        <span
+                                                            style={{
+                                                                marginLeft: "8px",
+                                                                color: "#a7b3c5",
+                                                                fontWeight: "normal"
+                                                            }}
+                                                        >
+                                                            ({totalReviews}{" "}
+                                                            {totalReviews === 1
+                                                                ? "Review"
+                                                                : "Reviews"}
+                                                            )
                                                         </span>
                                                     </p>
 
@@ -854,9 +1244,10 @@ const FindRide = () => {
                                                         }
                                                         style={{
                                                             padding: "8px 12px",
-                                                            border: "none",
+                                                            border: "1px solid #34445d",
                                                             borderRadius: "6px",
-                                                            backgroundColor: "#e2e8f0",
+                                                            backgroundColor: "#172238",
+                                                            color: "#f1f5f9",
                                                             cursor: "pointer",
                                                             fontWeight: "600"
                                                         }}
@@ -869,75 +1260,77 @@ const FindRide = () => {
                                                     {/* WRITTEN REVIEWS */}
 
                                                     {expandedReviews[driverId] && (
-
-                                                        <div style={{
-                                                            marginTop: "12px"
-                                                        }}>
-
+                                                        <div
+                                                            style={{
+                                                                marginTop: "12px"
+                                                            }}
+                                                        >
                                                             {reviews.length > 0 ? (
-
                                                                 reviews.map((review) => (
-
                                                                     <div
                                                                         key={review._id}
                                                                         style={{
                                                                             padding: "10px",
                                                                             marginBottom: "10px",
-                                                                            backgroundColor: "#ffffff",
+                                                                            backgroundColor: "#0e192b",
                                                                             borderRadius: "8px",
-                                                                            border: "1px solid #e2e8f0"
+                                                                            border: "1px solid #29374d"
                                                                         }}
                                                                     >
-
-                                                                        <p style={{
-                                                                            fontWeight: "600",
-                                                                            marginBottom: "5px"
-                                                                        }}>
-                                                                            {review.reviewer?.fullName || "Anonymous"}
+                                                                        <p
+                                                                            style={{
+                                                                                fontWeight: "600",
+                                                                                marginBottom: "5px",
+                                                                                color: "#f1f5f9"
+                                                                            }}
+                                                                        >
+                                                                            {review.reviewer?.fullName ||
+                                                                                "Anonymous"}
                                                                         </p>
 
-                                                                        <p style={{
-                                                                            color: "#f59e0b",
-                                                                            marginBottom: "5px"
-                                                                        }}>
-                                                                            {"★".repeat(review.rating)}
-                                                                            {"☆".repeat(5 - review.rating)}
+                                                                        <p
+                                                                            style={{
+                                                                                color: "#f59e0b",
+                                                                                marginBottom: "5px"
+                                                                            }}
+                                                                        >
+                                                                            {"★".repeat(
+                                                                                review.rating
+                                                                            )}
+
+                                                                            {"☆".repeat(
+                                                                                5 - review.rating
+                                                                            )}
                                                                         </p>
 
-                                                                        <p style={{
-                                                                            margin: 0,
-                                                                            color: "#475569"
-                                                                        }}>
-                                                                            {review.comment || "No written comment."}
+                                                                        <p
+                                                                            style={{
+                                                                                margin: 0,
+                                                                                color: "#a7b3c5"
+                                                                            }}
+                                                                        >
+                                                                            {review.comment ||
+                                                                                "No written comment."}
                                                                         </p>
-
                                                                     </div>
-
                                                                 ))
-
                                                             ) : (
-
                                                                 <p>
                                                                     No written comments available.
                                                                 </p>
-
                                                             )}
-
                                                         </div>
-
                                                     )}
-
                                                 </>
-
                                             ) : (
-
-                                                <p style={{
-                                                    margin: 0,
-                                                    color: "#64748b"
-                                                }}>
+                                                <p
+                                                    style={{
+                                                        margin: 0,
+                                                        color: "#a7b3c5"
+                                                    }}
+                                                >
                                                     No reviews yet. Be the first to review this driver!
                                                 </p>
-
                                             )}
 
                                         </div>
@@ -945,59 +1338,49 @@ const FindRide = () => {
                                         {/* DESCRIPTION */}
 
                                         {ride.description && (
-
                                             <p className="ride-description">
                                                 {ride.description}
                                             </p>
-
                                         )}
 
                                         {/* BOOKING BUTTON */}
 
                                         <button
                                             className="book-ride-btn"
-                                            onClick={() => handleBookRide(ride)}
+                                            onClick={() =>
+                                                handleBookRide(ride)
+                                            }
                                             disabled={
                                                 ride.availableSeats === 0 ||
                                                 bookingRideId === ride._id
                                             }
                                         >
-
                                             {bookingRideId === ride._id
                                                 ? "Opening Payment..."
                                                 : ride.availableSeats > 0
                                                     ? "Book & Pay"
-                                                    : "No Seats Available"
-                                            }
-
+                                                    : "No Seats Available"}
                                         </button>
 
                                     </div>
-
                                 );
                             })
 
                         ) : (
-
                             <div className="no-rides">
-
                                 <h3>No rides found</h3>
 
                                 <p>
                                     Try different pickup or destination
                                     locations.
                                 </p>
-
                             </div>
-
                         )}
 
                     </div>
-
                 )}
 
             </div>
-
         </div>
     );
 };
